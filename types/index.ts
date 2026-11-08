@@ -84,3 +84,4 @@ export interface GameState {
   error?: string;
   puzzleDate: string;
 }
+

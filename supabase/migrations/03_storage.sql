@@ -45,3 +45,4 @@ ON storage.objects FOR ALL
 TO authenticated
 USING (bucket_id = 'community-media')
 WITH CHECK (bucket_id = 'community-media');
+

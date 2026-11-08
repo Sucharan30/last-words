@@ -136,3 +136,4 @@ export default function JourneyPreview() {
     </section>
   );
 }
+

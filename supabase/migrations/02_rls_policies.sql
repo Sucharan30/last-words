@@ -155,3 +155,4 @@ CREATE POLICY "Admins can delete game puzzles"
 ON public.game_puzzles FOR DELETE 
 TO authenticated 
 USING (true);
+

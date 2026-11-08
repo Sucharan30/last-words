@@ -232,3 +232,4 @@ The game references `lib/data/wordsList.ts`, containing a curated dictionary of 
 
 *Humata, Hukhta, Huvarshta* — Good Thoughts, Good Words, Good Deeds.  
 May this platform preserve the voices, laughter, and wisdom of our ancestors for centuries to come.
+

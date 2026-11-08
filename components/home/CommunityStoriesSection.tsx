@@ -112,3 +112,4 @@ export default function CommunityStoriesSection() {
     </section>
   );
 }
+

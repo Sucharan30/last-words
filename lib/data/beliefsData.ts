@@ -64,3 +64,4 @@ export const beliefsData: BeliefItem[] = [
     color: "#25234A",
   },
 ];
+

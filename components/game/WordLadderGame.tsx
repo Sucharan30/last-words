@@ -372,3 +372,4 @@ export default function WordLadderGame({ puzzle }: WordLadderGameProps) {
     </div>
   );
 }
+

@@ -1,60 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { Compass, Ship, MapPin, Anchor, Landmark, Award, ArrowRight, Info, BookOpen } from 'lucide-react';
-
-const routeStops = [
-  {
-    id: 'khorasan',
-    city: 'Khorasan & Pars',
-    region: 'Ancient Persia (Modern Iran)',
-    era: 'c. 7th – 8th Century CE',
-    description: 'Following the collapse of the Sasanian dynasty, faithful Zoroastrian families sought refuge in the mountainous provinces of Khorasan and later moved south toward the Persian Gulf port of Hormuz to escape religious persecution and preserve their liturgical manuscripts.',
-    coordinates: '36.2972° N, 59.6067° E',
-    type: 'origin',
-  },
-  {
-    id: 'hormuz',
-    city: 'Island of Hormuz',
-    region: 'Strait of Hormuz',
-    era: 'c. 8th Century CE',
-    description: 'At the bustling port of Hormuz, the refugees stayed for fifteen years. Recognizing ongoing regional instability, community leaders prepared wooden seafaring dhows to embark on a hazardous voyage across the Arabian Sea.',
-    coordinates: '27.0600° N, 56.4500° E',
-    type: 'transit',
-  },
-  {
-    id: 'diu',
-    city: 'Isle of Diu',
-    region: 'Kathiawar Peninsula, Gujarat',
-    era: 'c. 917 – 936 CE',
-    description: 'The dhows reached the island outpost of Diu off the southern tip of Gujarat. They lived here for nearly nineteen years before reading astronomical omens and seeking a permanent sovereign haven on the mainland of western India.',
-    coordinates: '20.7144° N, 70.9874° E',
-    type: 'transit',
-  },
-  {
-    id: 'sanjan',
-    city: 'Sanjan Port',
-    region: 'Southern Gujarat, India',
-    era: 'c. 936 CE (Historical Debate: 8th–10th Cent.)',
-    description: 'The historic landing under the leadership of Dastur Neryosang Dhaval. Local ruler Jadi Rana granted sanctuary after the famous dialogue of the milk bowl and five negotiated conditions.',
-    coordinates: '20.2000° N, 72.8000° E',
-    type: 'destination',
-  },
-  {
-    id: 'navsari-mumbai',
-    city: 'Navsari, Surat & Bombay',
-    region: 'Maharashtra & Gujarat',
-    era: '16th – 20th Century CE',
-    description: 'Parsis became prominent agriculturalists, shipbuilders (Wadia master shipwrights), textile industrialists (Tata, Petit), and civic leaders, founding hospitals, universities, and public libraries.',
-    coordinates: '18.9220° N, 72.8347° E',
-    type: 'settlement',
-  },
-];
+import InteractiveMigrationMap from '@/components/journey/InteractiveMigrationMap';
 
 export default function ParsiJourneyPage() {
-  const [selectedStop, setSelectedStop] = useState(routeStops[3]); // default to Sanjan
-
   return (
     <div className="bg-parsi-ivory text-parsi-indigo min-h-screen">
       
@@ -111,91 +62,7 @@ export default function ParsiJourneyPage() {
 
         {/* Section 2: Interactive Migration Route Map Component */}
         <section className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="space-y-2 max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-widest text-parsi-orange">
-                Interactive Migration Path
-              </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-parsi-indigo">
-                The Maritime Route Across the Arabian Sea
-              </h2>
-              <p className="text-sm text-parsi-indigo/70 font-sans">
-                Click on each waypoint below to explore the historic milestones of the voyage.
-              </p>
-            </div>
-            <div className="text-xs font-mono text-parsi-orange font-semibold bg-parsi-beige px-3 py-1.5 rounded-lg border border-parsi-gold/30">
-              Interactive Route Viewer
-            </div>
-          </div>
-
-          {/* Interactive Route Navigation Buttons */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {routeStops.map((stop, idx) => {
-              const isSelected = selectedStop.id === stop.id;
-              return (
-                <button
-                  key={stop.id}
-                  onClick={() => setSelectedStop(stop)}
-                  className={`p-4 rounded-xl text-left transition-all border ${
-                    isSelected
-                      ? 'bg-parsi-indigo text-parsi-gold border-parsi-gold shadow-md'
-                      : 'bg-parsi-ivory text-parsi-indigo border-parsi-beige-dark/50 hover:border-parsi-gold hover:bg-parsi-beige/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs font-serif font-bold opacity-80 mb-1">
-                    <span>Stop 0{idx + 1}</span>
-                    <MapPin className={`w-3.5 h-3.5 ${isSelected ? 'text-parsi-orange' : 'text-parsi-indigo/50'}`} />
-                  </div>
-                  <h4 className="font-serif text-base font-bold leading-tight">{stop.city}</h4>
-                  <p className={`text-[11px] mt-1 line-clamp-1 ${isSelected ? 'text-parsi-ivory/80' : 'text-parsi-indigo/60'}`}>
-                    {stop.era}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Selected Waypoint Card & Map Visualizer */}
-          <div className="rounded-3xl overflow-hidden bg-parsi-indigo-deep text-parsi-ivory border-2 border-parsi-gold/40 shadow-xl grid grid-cols-1 lg:grid-cols-12">
-            
-            {/* Visual Route Placeholder */}
-            <div className="lg:col-span-5 relative min-h-[300px] overflow-hidden bg-parsi-indigo">
-              <img
-                src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80"
-                alt={selectedStop.city}
-                className="w-full h-full object-cover opacity-60 mix-blend-luminosity"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-parsi-indigo-deep via-transparent to-black/30 p-6 flex flex-col justify-between">
-                <div className="inline-block px-3 py-1 rounded-full bg-parsi-indigo-deep/90 text-parsi-gold text-xs font-semibold border border-parsi-gold/30">
-                  Coordinates: {selectedStop.coordinates}
-                </div>
-                <div>
-                  <span className="text-xs uppercase tracking-widest text-parsi-orange font-semibold">
-                    {selectedStop.region}
-                  </span>
-                  <h3 className="font-serif text-3xl font-bold text-white">
-                    {selectedStop.city}
-                  </h3>
-                </div>
-              </div>
-            </div>
-
-            {/* Description & Narrative */}
-            <div className="lg:col-span-7 p-6 sm:p-10 space-y-4 flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-parsi-gold text-xs font-semibold uppercase tracking-wider">
-                <Anchor className="w-4 h-4 text-parsi-orange" />
-                <span>Historical Era: {selectedStop.era}</span>
-              </div>
-              <p className="text-base sm:text-lg text-parsi-ivory/90 leading-relaxed font-sans">
-                {selectedStop.description}
-              </p>
-              <div className="pt-2 text-xs text-parsi-gold-light/75 flex items-center gap-1.5 border-t border-parsi-indigo-light">
-                <Info className="w-4 h-4 text-parsi-orange shrink-0" />
-                <span>Map architecture designed for seamless future vector GIS mapping integration.</span>
-              </div>
-            </div>
-
-          </div>
+          <InteractiveMigrationMap />
         </section>
 
         {/* Section 3: The Famous Pact with King Jadi Rana */}
@@ -318,3 +185,4 @@ export default function ParsiJourneyPage() {
     </div>
   );
 }
+

@@ -25,3 +25,4 @@ export const createClient = () => {
 export const supabase = isSupabaseConfigured()
   ? createSupabaseClient(supabaseUrl!, supabaseAnonKey!)
   : null;
+

@@ -148,3 +148,4 @@ export function validateMove(
 
   return { valid: true, lockedIndices };
 }
+

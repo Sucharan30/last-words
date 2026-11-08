@@ -147,3 +147,4 @@ ON CONFLICT (puzzle_date) DO UPDATE SET
     starting_word = EXCLUDED.starting_word,
     target_word = EXCLUDED.target_word,
     hint = EXCLUDED.hint;
+

@@ -170,3 +170,4 @@ Other beloved dishes include *Sali Boti* (succulent sweet-and-sour mutton stew t
     created_at: '2026-11-01T00:00:00Z',
   },
 ];
+

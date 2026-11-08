@@ -260,3 +260,4 @@ export default function AdminStoriesPage() {
     </AdminLayout>
   );
 }
+

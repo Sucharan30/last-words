@@ -188,3 +188,4 @@ export default function StoryDetailPage({ params }: StoryDetailPageProps) {
     </div>
   );
 }
+

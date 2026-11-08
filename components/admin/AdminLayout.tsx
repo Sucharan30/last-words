@@ -102,3 +102,4 @@ export default function AdminLayout({ children, title, subtitle }: AdminLayoutPr
     </div>
   );
 }
+

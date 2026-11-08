@@ -125,3 +125,4 @@ $$ language 'plpgsql';
 CREATE TRIGGER update_traditions_updated_at BEFORE UPDATE ON public.traditions FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_stories_updated_at BEFORE UPDATE ON public.stories FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_submissions_updated_at BEFORE UPDATE ON public.submissions FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
+

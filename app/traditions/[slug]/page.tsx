@@ -204,3 +204,4 @@ export default function TraditionDetailPage({ params }: TraditionDetailPageProps
     </div>
   );
 }
+
