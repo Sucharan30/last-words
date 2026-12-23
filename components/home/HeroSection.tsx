@@ -2,196 +2,187 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Flame, Play, ArrowRight, Compass, Info, X } from 'lucide-react';
+import { Play, ArrowRight, Compass, Info, X } from 'lucide-react';
+import FlameLogo from '@/components/ui/FlameLogo';
 
 export default function HeroSection() {
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [videoInfoOpen, setVideoInfoOpen] = useState(false);
 
   return (
-    <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden bg-parsi-indigo-deep text-parsi-ivory py-16 px-4 sm:px-6 lg:px-8">
-      {/* Background Decorative Layer */}
-      <div 
-        className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none mix-blend-luminosity"
-        style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=2000&q=80')`,
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-parsi-indigo-deep via-parsi-indigo-deep/90 to-parsi-indigo-deep/70" />
-      
-      {/* Subtle Persian arch outline glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-parsi-gold/5 blur-3xl pointer-events-none" />
-
-      <div className="relative max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center z-10">
-        {/* Left Column: Editorial Introduction */}
-        <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-parsi-indigo/80 border border-parsi-gold/40 text-parsi-gold-light text-xs uppercase tracking-widest font-semibold"
-          >
-            <Flame className="w-3.5 h-3.5 text-parsi-orange" />
-            <span>Oral History & Cultural Preservation</span>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="space-y-2"
-          >
-            <h1 className="font-serif text-4xl sm:text-6xl xl:text-7xl font-bold tracking-tight text-parsi-ivory leading-[1.08]">
-              The Last Words
-            </h1>
-            <p className="text-xl sm:text-2xl font-serif italic text-parsi-gold-light tracking-wide">
-              Generations Exchange
-            </p>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-base sm:text-lg text-parsi-ivory/80 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-sans"
-          >
-            A bridge connecting youth with community elders to preserve the living voice, sacred prayers, ancestral voyages, and intimate memories of the Parsi and Zoroastrian legacy.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4"
-          >
-            <Link
-              href="/journey"
-              className="px-6 py-3.5 rounded-full bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory font-semibold text-sm uppercase tracking-wider transition-all shadow-lg hover:shadow-parsi-orange/30 flex items-center gap-2 group"
-            >
-              <span>Explore Our Story</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-
-            <Link
-              href="/traditions"
-              className="px-6 py-3.5 rounded-full bg-parsi-indigo/60 hover:bg-parsi-indigo text-parsi-gold hover:text-white border border-parsi-gold/30 font-semibold text-sm uppercase tracking-wider transition-all flex items-center gap-2"
-            >
-              <Compass className="w-4 h-4" />
-              <span>Explore Traditions</span>
-            </Link>
-          </motion.div>
-
-          {/* Core Creed Micro-Display */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.5 }}
-            className="pt-6 border-t border-parsi-indigo-light/50 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-xs text-parsi-ivory/70"
-          >
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-parsi-gold" />
-              <strong className="text-parsi-gold">Humata:</strong> Good Thoughts
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-parsi-gold" />
-              <strong className="text-parsi-gold">Hukhta:</strong> Good Words
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-parsi-gold" />
-              <strong className="text-parsi-gold">Huvarshta:</strong> Good Deeds
-            </span>
-          </motion.div>
-        </div>
-
-        {/* Right Column: Video Integration Placeholder */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="lg:col-span-5"
+    <section
+      aria-label="Hero Introduction"
+      className="relative w-full min-h-[calc(100vh-88px)] flex items-center justify-center overflow-hidden bg-heritage-charcoal text-heritage-beige"
+    >
+      {/* Full-viewport background canvas designed for 100% object-cover migration video */}
+      <div className="absolute inset-0 w-full h-full overflow-hidden">
+        {/* Subtle parchment-and-amber atmospheric backdrop until /videos/parsi-migration.mp4 is supplied */}
+        <div
+          className="w-full h-full object-cover"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 42%, rgba(232, 115, 26, 0.24) 0%, rgba(166, 43, 31, 0.22) 32%, rgba(42, 42, 42, 0.94) 72%, #1E1E1E 100%)',
+          }}
+        />
+        {/* Decorative cartographic latitude/longitude arc lines */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+          aria-hidden="true"
         >
-          <div className="relative rounded-2xl overflow-hidden border-2 border-parsi-gold/30 shadow-2xl bg-parsi-indigo/60 backdrop-blur-sm group">
-            {/* Visual poster representing the historic journey */}
-            <div className="relative h-72 sm:h-80 w-full overflow-hidden">
-              <img
-                src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80"
-                alt="The Persian Migration and Sacred Fire"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-parsi-indigo-deep via-transparent to-black/30" />
+          <circle cx="720" cy="450" r="320" fill="none" stroke="#C9A227" strokeWidth="1" strokeDasharray="6 8" />
+          <circle cx="720" cy="450" r="480" fill="none" stroke="#E8731A" strokeWidth="0.75" strokeDasharray="4 10" />
+          <path d="M 180 620 Q 540 360 1240 520" fill="none" stroke="#C9A227" strokeWidth="1.5" strokeDasharray="8 6" />
+        </svg>
+        {/* When the final migration video is placed at public/videos/parsi-migration.mp4, replace this backdrop with:
+            <video autoPlay muted loop playsInline poster="/images/hero-poster.jpg" className="w-full h-full object-cover">
+              <source src="/videos/parsi-migration.mp4" type="video/mp4" />
+            </video> */}
+      </div>
 
-              {/* Play Button Trigger */}
-              <button
-                onClick={() => setVideoModalOpen(true)}
-                aria-label="Watch Introduction to the Persian Migration"
-                className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-parsi-orange/90 text-white flex items-center justify-center shadow-xl backdrop-blur-sm border-2 border-parsi-gold transition-all duration-300 hover:scale-110 hover:bg-parsi-orange cursor-pointer"
-              >
-                <Play className="w-7 h-7 fill-white translate-x-0.5" />
-              </button>
-
-              <div className="absolute top-4 right-4 bg-parsi-indigo-deep/90 text-parsi-gold text-[11px] font-semibold px-2.5 py-1 rounded-full border border-parsi-gold/30">
-                Future Animated Video
-              </div>
-            </div>
-
-            {/* Editorial Caption Box below poster */}
-            <div className="p-5 bg-parsi-indigo/90 border-t border-parsi-gold/20 space-y-2">
-              <div className="flex items-center justify-between text-xs text-parsi-gold">
-                <span className="font-semibold uppercase tracking-wider">Documentary Chapter 01</span>
-                <span>Production Slot</span>
-              </div>
-              <h3 className="font-serif text-lg font-bold text-parsi-ivory">
-                The Voyage from Khorasan to Sanjan
-              </h3>
-              <p className="text-xs text-parsi-ivory/70 leading-relaxed">
-                An animated storytelling video illustrating the historic Persian migration, arrival in Gujarat, and the legendary pact with King Jadi Rana.
-              </p>
-              <div className="pt-2 text-[11px] text-parsi-gold-light/90 flex items-center gap-1.5">
-                <Info className="w-3.5 h-3.5 text-parsi-orange shrink-0" />
-                <span>Slot prepared for student-produced video asset integration.</span>
-              </div>
-            </div>
+      {/* Foreground Content */}
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center space-y-8">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-col items-center gap-4"
+        >
+          <div className="w-16 h-16 rounded-full bg-heritage-overlay border border-heritage-gold/50 flex items-center justify-center shadow-gold-glow">
+            <FlameLogo size={42} title="The Last Words Flame Emblem" />
           </div>
+          <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-heritage-overlay border border-heritage-gold/40 text-heritage-gold font-display text-xs uppercase tracking-widest">
+            Digital Cultural Heritage Archive
+          </span>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.1 }}
+          className="space-y-3"
+        >
+          <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-medium tracking-tight text-heritage-beige leading-[1.06]">
+            The Last Words
+          </h1>
+          <p className="font-display text-lg sm:text-2xl uppercase tracking-[0.2em] text-heritage-gold">
+            Generations Exchange
+          </p>
+          <p className="font-display text-xs sm:text-sm uppercase tracking-widest text-heritage-orange pt-1">
+            Created by Theia Ginwalla
+          </p>
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.2 }}
+          className="text-base sm:text-lg text-heritage-beige/90 max-w-2xl mx-auto leading-relaxed font-sans"
+        >
+          Preserving Parsi and Zoroastrian beliefs, historical journeys, living traditions, and family memories passed across generations.
+        </motion.p>
+
+        {/* Action Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.3 }}
+          className="flex flex-wrap items-center justify-center gap-4 pt-2"
+        >
+          <Link
+            href="/journey"
+            className="px-7 py-3.5 rounded-full bg-heritage-orange hover:bg-heritage-orange-hover text-heritage-charcoal font-display font-medium text-sm uppercase tracking-wider transition-colors shadow-warm flex items-center gap-2 group"
+          >
+            <span>Explore Our Story</span>
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/zoroastrianism"
+            className="px-7 py-3.5 rounded-full bg-heritage-overlay hover:bg-heritage-charcoal text-heritage-gold border border-heritage-gold/45 font-display text-sm uppercase tracking-wider transition-colors flex items-center gap-2"
+          >
+            <Compass className="w-4 h-4" aria-hidden="true" />
+            <span>Explore Beliefs</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setVideoInfoOpen(true)}
+            className="px-5 py-3.5 rounded-full bg-heritage-charcoal/80 hover:bg-heritage-overlay text-heritage-beige border border-heritage-beige/30 font-display text-xs uppercase tracking-wider transition-colors flex items-center gap-2"
+          >
+            <Play className="w-3.5 h-3.5 text-heritage-orange fill-current" aria-hidden="true" />
+            <span>Migration Film Slot</span>
+          </button>
+        </motion.div>
+
+        {/* Threefold Path */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.45 }}
+          className="pt-8 border-t border-heritage-beige/15 flex flex-wrap items-center justify-center gap-6 text-xs text-heritage-beige/80"
+        >
+          <span>
+            <strong className="text-heritage-gold font-display uppercase tracking-wider">Humata:</strong> Good Thoughts
+          </span>
+          <span>
+            <strong className="text-heritage-gold font-display uppercase tracking-wider">Hukhta:</strong> Good Words
+          </span>
+          <span>
+            <strong className="text-heritage-gold font-display uppercase tracking-wider">Huvarshta:</strong> Good Deeds
+          </span>
         </motion.div>
       </div>
 
-      {/* Video Placeholder Modal */}
-      {videoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-          <div className="relative w-full max-w-2xl bg-parsi-indigo-deep border border-parsi-gold/40 rounded-2xl p-6 sm:p-8 text-parsi-ivory shadow-2xl">
+      {/* Media Placeholder Specification Modal */}
+      {videoInfoOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="migration-video-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-heritage-charcoal/90 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-xl bg-heritage-beige text-heritage-charcoal border-2 border-heritage-gold rounded-2xl p-6 sm:p-8 shadow-warm-lg space-y-4 text-left">
             <button
-              onClick={() => setVideoModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-parsi-ivory/70 hover:text-white rounded-full bg-parsi-indigo/50 hover:bg-parsi-indigo transition-colors"
+              type="button"
+              onClick={() => setVideoInfoOpen(false)}
+              aria-label="Close media details"
+              className="absolute top-4 right-4 p-2 rounded-full text-heritage-charcoal hover:bg-heritage-beige-dark transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="space-y-4">
-              <div className="w-12 h-12 rounded-full bg-parsi-orange/20 border border-parsi-orange flex items-center justify-center text-parsi-orange">
-                <Play className="w-6 h-6 fill-current" />
-              </div>
-              <h3 className="font-serif text-2xl font-bold text-parsi-gold">
-                Animated Documentary Video Integration
-              </h3>
-              <p className="text-sm text-parsi-ivory/80 leading-relaxed">
-                This dedicated placeholder is prepared for the student&apos;s upcoming animated video depicting the voyage from ancient Persia to Gujarat. 
-              </p>
-              <div className="p-4 rounded-xl bg-parsi-indigo/60 border border-parsi-gold/20 space-y-2 text-xs">
-                <p className="font-semibold text-parsi-gold">How to integrate the final video:</p>
-                <ol className="list-decimal list-inside space-y-1 text-parsi-ivory/70">
-                  <li>Place the finalized video file in <code className="text-parsi-orange">public/videos/parsi-migration.mp4</code> or host on YouTube / Vimeo.</li>
-                  <li>Update the video source in <code className="text-parsi-orange">components/home/HeroSection.tsx</code>.</li>
-                  <li>The responsive player architecture is already structured and ready!</li>
-                </ol>
-              </div>
-              <div className="pt-2 flex justify-end">
-                <button
-                  onClick={() => setVideoModalOpen(false)}
-                  className="px-5 py-2 rounded-full bg-parsi-gold text-parsi-indigo font-semibold text-xs uppercase tracking-wider hover:bg-parsi-gold-light"
-                >
-                  Understood
-                </button>
-              </div>
+
+            <div className="flex items-center gap-2 text-heritage-red font-display text-xs uppercase tracking-widest">
+              <Info className="w-4 h-4" aria-hidden="true" />
+              <span>Hero Media Placeholder</span>
+            </div>
+
+            <h2 id="migration-video-modal-title" className="font-serif text-2xl sm:text-3xl font-medium text-heritage-charcoal">
+              Animated Persian Migration Video Slot
+            </h2>
+
+            <p className="text-sm text-heritage-charcoal/85 leading-relaxed font-sans">
+              This full-screen hero canvas is engineered for the student&apos;s upcoming animated migration film, using full-bleed <code className="px-1.5 py-0.5 rounded bg-heritage-beige-dark text-xs">object-cover</code> framing without letterboxing.
+            </p>
+
+            <div className="p-4 rounded-xl bg-heritage-beige-dark/60 border border-heritage-gold/40 text-xs space-y-1.5 font-sans">
+              <p className="font-semibold text-heritage-charcoal">Asset Specification Required:</p>
+              <ul className="list-disc list-inside space-y-1 text-heritage-charcoal/85">
+                <li>File path: <code>public/videos/parsi-migration.mp4</code></li>
+                <li>Poster still image: <code>public/images/hero-poster.jpg</code></li>
+                <li>Recommended resolution: 1920 x 1080 px (16:9), MP4 (H.264)</li>
+              </ul>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setVideoInfoOpen(false)}
+                className="px-5 py-2.5 rounded-full bg-heritage-red hover:bg-heritage-red-dark text-heritage-beige font-display text-xs uppercase tracking-wider transition-colors"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>
@@ -199,4 +190,3 @@ export default function HeroSection() {
     </section>
   );
 }
-

@@ -1,87 +1,81 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
-import { beliefsData } from '@/lib/data/beliefsData';
-import { Sparkles, MessageCircle, HeartHandshake, Compass, Flame, Leaf, ArrowRight } from 'lucide-react';
+import { ArrowRight, Sparkles, Compass, Flame, Leaf, BookOpen, Sun, HeartHandshake } from 'lucide-react';
+import { EducationalTopic } from '@/types';
 
-const iconMap: Record<string, React.ReactNode> = {
-  Sparkles: <Sparkles className="w-6 h-6 text-parsi-gold" />,
-  MessageCircle: <MessageCircle className="w-6 h-6 text-parsi-orange" />,
-  HeartHandshake: <HeartHandshake className="w-6 h-6 text-parsi-indigo" />,
-  Compass: <Compass className="w-6 h-6 text-parsi-gold" />,
-  Flame: <Flame className="w-6 h-6 text-parsi-orange" />,
-  Leaf: <Leaf className="w-6 h-6 text-emerald-600" />,
+const slugIconMap: Record<string, React.ReactNode> = {
+  'ahura-mazda': <Sun className="w-6 h-6 text-heritage-gold" aria-hidden="true" />,
+  zarathustra: <BookOpen className="w-6 h-6 text-heritage-orange" aria-hidden="true" />,
+  'good-thoughts-words-deeds': <HeartHandshake className="w-6 h-6 text-heritage-red" aria-hidden="true" />,
+  'cosmic-truth': <Compass className="w-6 h-6 text-heritage-gold" aria-hidden="true" />,
+  'sacred-fire': <Flame className="w-6 h-6 text-heritage-orange" aria-hidden="true" />,
+  'avesta-scriptures': <BookOpen className="w-6 h-6 text-heritage-red" aria-hidden="true" />,
+  'sanctity-of-nature': <Leaf className="w-6 h-6 text-heritage-gold" aria-hidden="true" />,
+  'faravahar-symbolism': <Sparkles className="w-6 h-6 text-heritage-orange" aria-hidden="true" />,
 };
 
-export default function BeliefsCards() {
+export default function BeliefsCards({ topics }: { topics: EducationalTopic[] }) {
   return (
-    <section className="py-20 lg:py-28 bg-parsi-beige/40 text-parsi-indigo">
+    <section className="py-20 lg:py-24 bg-heritage-beige-dark/45 text-heritage-charcoal border-b border-heritage-beige-dark">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
-          <span className="text-xs font-semibold uppercase tracking-widest text-parsi-orange">
-            Pillars of Faith & Wisdom
+        <div className="text-center max-w-3xl mx-auto space-y-4 mb-14">
+          <span className="font-display text-xs uppercase tracking-widest text-heritage-red">
+            Core Theology and Ethics
           </span>
-          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-parsi-indigo">
-            Explore the Sacred Beliefs
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium text-heritage-charcoal">
+            Zoroastrian Beliefs
           </h2>
-          <p className="text-base sm:text-lg text-parsi-indigo/70 font-sans">
-            Zoroastrianism is not built on dogma, but on ethical clarity, free will, environmental guardianship, and the continuous active pursuit of cosmic harmony.
+          <p className="text-base sm:text-lg text-heritage-charcoal/80 font-sans">
+            Select any principle below to explore its dedicated educational guide, Avestan context, and historical sources.
           </p>
         </div>
 
-        {/* Grid of Interactive Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {beliefsData.map((belief) => {
-            return (
-              <Link
-                key={belief.id}
-                href={`/zoroastrianism#${belief.id}`}
-                className="group p-8 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 hover:border-parsi-gold shadow-sm hover:shadow-warm-lg transition-all duration-300 flex flex-col justify-between"
-              >
-                <div className="space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-parsi-beige/60 border border-parsi-gold/30 flex items-center justify-center transition-transform group-hover:scale-110">
-                    {iconMap[belief.iconName] || <Sparkles className="w-6 h-6 text-parsi-gold" />}
-                  </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {topics.map((topic) => (
+            <Link
+              key={topic.slug}
+              href={`/zoroastrianism/${topic.slug}`}
+              className="group p-6 rounded-2xl bg-heritage-beige border border-heritage-gold/35 hover:border-heritage-orange shadow-sm hover:shadow-warm-lg transition-all flex flex-col justify-between"
+            >
+              <div className="space-y-3.5">
+                <div className="w-11 h-11 rounded-xl bg-heritage-charcoal flex items-center justify-center border border-heritage-gold/40">
+                  {slugIconMap[topic.slug] || <Sparkles className="w-5 h-5 text-heritage-gold" aria-hidden="true" />}
+                </div>
 
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-parsi-orange font-sans">
-                      {belief.avestanName}
+                <div>
+                  {topic.subtitle && (
+                    <span className="font-display text-xs uppercase tracking-wider text-heritage-red block">
+                      {topic.subtitle}
                     </span>
-                    <h3 className="font-serif text-2xl font-bold text-parsi-indigo group-hover:text-parsi-orange transition-colors mt-0.5">
-                      {belief.title}
-                    </h3>
-                  </div>
-
-                  <p className="text-sm text-parsi-indigo/75 leading-relaxed font-sans">
-                    {belief.shortDescription}
-                  </p>
+                  )}
+                  <h3 className="font-serif text-2xl font-medium text-heritage-charcoal group-hover:text-heritage-red transition-colors mt-1 leading-snug">
+                    {topic.title}
+                  </h3>
                 </div>
 
-                <div className="pt-6 mt-6 border-t border-parsi-beige flex items-center justify-between text-xs font-semibold text-parsi-orange uppercase tracking-wider group-hover:text-parsi-indigo transition-colors">
-                  <span>Explore Theological Context</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            );
-          })}
+                <p className="text-sm text-heritage-charcoal/80 leading-relaxed font-sans line-clamp-3">
+                  {topic.short_description}
+                </p>
+              </div>
+
+              <div className="pt-5 mt-5 border-t border-heritage-beige-dark flex items-center justify-between font-display text-xs uppercase tracking-wider text-heritage-red group-hover:text-heritage-charcoal transition-colors">
+                <span>Read Dedicated Guide</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </div>
+            </Link>
+          ))}
         </div>
 
-        {/* Bottom Banner */}
         <div className="mt-12 text-center">
           <Link
             href="/zoroastrianism"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-parsi-indigo text-parsi-gold hover:bg-parsi-indigo-light text-xs uppercase tracking-wider font-semibold transition-all shadow-sm"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-heritage-charcoal text-heritage-gold hover:bg-heritage-overlay font-display text-xs uppercase tracking-wider transition-colors shadow-sm"
           >
-            <span>Dive Deep into Sacred Scriptures & Faravahar Symbolism</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>View Complete Zoroastrianism Overview</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
-
       </div>
     </section>
   );
 }
-

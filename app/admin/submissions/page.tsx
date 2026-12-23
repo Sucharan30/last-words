@@ -2,23 +2,29 @@
 
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { contentService } from '@/lib/services/contentService';
-import { Submission } from '@/types';
-import { Check, X, Eye, Clock, ShieldCheck, Mail, Calendar, User, AlertCircle } from 'lucide-react';
+import { LoadingState, ErrorState } from '@/components/ui/StateDisplay';
+import { StorySubmission } from '@/types';
+import { Check, X, Eye, Archive, Send, Mail, User } from 'lucide-react';
 
 export default function AdminSubmissionsPage() {
-  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [submissions, setSubmissions] = useState<StorySubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
-  const [selectedSub, setSelectedSub] = useState<Submission | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string>('all');
+  const [selectedSub, setSelectedSub] = useState<StorySubmission | null>(null);
+  const [notesDraft, setNotesDraft] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadSubmissions = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const data = await contentService.getAdminSubmissions();
-      setSubmissions(data);
-    } catch (err) {
-      console.error(err);
+      const res = await fetch('/api/admin/submissions', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load submissions.');
+      setSubmissions(data.submissions || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to load submissions.');
     } finally {
       setLoading(false);
     }
@@ -28,237 +34,274 @@ export default function AdminSubmissionsPage() {
     loadSubmissions();
   }, []);
 
-  const handleStatusChange = async (id: string, newStatus: 'approved' | 'rejected') => {
-    await contentService.updateSubmissionStatus(id, newStatus);
-    setSubmissions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: newStatus } : s))
-    );
-    if (selectedSub && selectedSub.id === id) {
-      setSelectedSub({ ...selectedSub, status: newStatus });
+  const updateSubmission = async (
+    id: string,
+    payload: { status?: string; admin_notes?: string; publishToArchive?: boolean }
+  ) => {
+    setBusyId(id);
+    try {
+      const res = await fetch('/api/admin/submissions', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, ...payload }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Update failed.');
+        return;
+      }
+      await loadSubmissions();
+      setSelectedSub(null);
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const filtered = submissions.filter((s) => {
-    if (filter === 'all') return true;
-    return s.status === filter;
-  });
+  const filtered = submissions.filter((s) => (filter === 'all' ? true : s.status === filter));
 
   return (
     <AdminLayout
       title="Visitor Story Submissions"
-      subtitle="Review community contributions, verify consent, and approve memoirs before publication."
+      subtitle="Workflow: Pending Review -> Approved -> Published (or Rejected / Archived). Contact details stay private."
     >
-      <div className="space-y-6">
-        
-        {/* Filters */}
-        <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 shadow-sm">
-          <div className="flex items-center gap-2">
-            {(['all', 'pending', 'approved', 'rejected'] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setFilter(tab)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all ${
-                  filter === tab
-                    ? 'bg-parsi-indigo text-parsi-gold shadow-sm'
-                    : 'bg-parsi-beige/40 text-parsi-indigo/70 hover:bg-parsi-beige'
-                }`}
-              >
-                {tab} ({submissions.filter((s) => (tab === 'all' ? true : s.status === tab)).length})
-              </button>
-            ))}
+      {loading ? (
+        <LoadingState message="Loading moderation queue..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={loadSubmissions} />
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-heritage-beige-dark/55 border border-heritage-gold/40">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['all', 'pending', 'approved', 'published', 'rejected', 'archived'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`px-3.5 py-1.5 rounded-full font-display text-xs uppercase tracking-wider transition-colors ${
+                    filter === tab
+                      ? 'bg-heritage-charcoal text-heritage-gold'
+                      : 'bg-heritage-beige text-heritage-charcoal hover:bg-heritage-gold/30'
+                  }`}
+                >
+                  {tab} ({submissions.filter((s) => (tab === 'all' ? true : s.status === tab)).length})
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={loadSubmissions}
+              className="font-display text-xs uppercase tracking-wider text-heritage-red hover:text-heritage-red-dark"
+            >
+              Refresh
+            </button>
           </div>
 
-          <button
-            onClick={loadSubmissions}
-            className="text-xs uppercase tracking-wider font-semibold text-parsi-orange hover:text-parsi-orange-hover"
-          >
-            Refresh Queue
-          </button>
-        </div>
-
-        {/* Submissions List */}
-        <div className="space-y-4">
-          {filtered.map((sub) => (
-            <div
-              key={sub.id}
-              className="p-6 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6"
-            >
-              <div className="space-y-2 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full ${
-                      sub.status === 'pending'
-                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                        : sub.status === 'approved'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : 'bg-red-100 text-red-800 border border-red-300'
-                    }`}
-                  >
-                    {sub.status}
-                  </span>
-                  <span className="text-xs text-parsi-indigo/50">
-                    ID: {sub.id}
-                  </span>
-                  {sub.consent_given && (
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      Consent Verified
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="font-serif text-xl font-bold text-parsi-indigo">
-                  {sub.title}
-                </h3>
-
-                <div className="flex flex-wrap items-center gap-4 text-xs text-parsi-indigo/70">
-                  <span className="flex items-center gap-1">
-                    <User className="w-3.5 h-3.5 text-parsi-orange" />
-                    <strong>{sub.contributor_name}</strong>
-                  </span>
-                  {sub.email && (
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-parsi-indigo/50" />
-                      {sub.email}
-                    </span>
-                  )}
-                  <span>Category: {sub.category || 'General'}</span>
-                </div>
-
-                <p className="text-xs sm:text-sm text-parsi-indigo/80 line-clamp-2 italic font-serif">
-                  &ldquo;{sub.story_content}&rdquo;
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => setSelectedSub(sub)}
-                  className="px-3.5 py-2 rounded-xl bg-parsi-beige/70 hover:bg-parsi-beige text-parsi-indigo text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          {filtered.length > 0 ? (
+            <div className="space-y-4">
+              {filtered.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="p-6 rounded-2xl bg-heritage-beige-dark/45 border border-heritage-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-5"
                 >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Inspect</span>
-                </button>
+                  <div className="space-y-2 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-heritage-charcoal text-heritage-gold">
+                        {sub.status}
+                      </span>
+                      {sub.consent_given && (
+                        <span className="text-xs px-2 py-0.5 rounded bg-heritage-beige border border-heritage-gold/40 text-heritage-charcoal">
+                          Consent Verified
+                        </span>
+                      )}
+                      {!sub.display_name_consent && (
+                        <span className="text-xs px-2 py-0.5 rounded bg-heritage-red/15 text-heritage-red">
+                          Name Withheld
+                        </span>
+                      )}
+                    </div>
 
-                {sub.status !== 'approved' && (
-                  <button
-                    onClick={() => handleStatusChange(sub.id, 'approved')}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                    title="Approve submission"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Approve</span>
-                  </button>
-                )}
+                    <h3 className="font-serif text-2xl font-medium text-heritage-charcoal">
+                      {sub.title}
+                    </h3>
 
-                {sub.status !== 'rejected' && (
-                  <button
-                    onClick={() => handleStatusChange(sub.id, 'rejected')}
-                    className="px-3.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-                    title="Reject submission"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Reject</span>
-                  </button>
-                )}
-              </div>
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-heritage-charcoal/75 font-sans">
+                      <span className="flex items-center gap-1">
+                        <User className="w-3.5 h-3.5 text-heritage-red" aria-hidden="true" />
+                        <strong>{sub.contributor_name}</strong>
+                      </span>
+                      {sub.email && (
+                        <span className="flex items-center gap-1">
+                          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                          {sub.email}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-sm text-heritage-charcoal/80 line-clamp-2 font-sans">
+                      {sub.story_content}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedSub(sub);
+                        setNotesDraft(sub.admin_notes || '');
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-heritage-beige border border-heritage-gold/45 hover:bg-heritage-gold/30 text-heritage-charcoal font-display text-xs uppercase tracking-wider flex items-center gap-1.5"
+                    >
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Inspect</span>
+                    </button>
+
+                    {sub.status !== 'published' && (
+                      <button
+                        type="button"
+                        disabled={busyId === sub.id}
+                        onClick={() => updateSubmission(sub.id, { publishToArchive: true })}
+                        className="px-3.5 py-2 rounded-xl bg-heritage-orange hover:bg-heritage-orange-hover text-heritage-charcoal font-display font-medium text-xs uppercase tracking-wider flex items-center gap-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Approve &amp; Publish</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-
-          {filtered.length === 0 && (
-            <div className="p-12 text-center rounded-2xl bg-parsi-ivory border border-parsi-beige text-sm text-parsi-indigo/60">
-              No submissions found for status &ldquo;{filter}&rdquo;.
+          ) : (
+            <div className="p-10 text-center rounded-2xl bg-heritage-beige-dark/40 border border-heritage-gold/35 text-sm text-heritage-charcoal/75">
+              No submissions in &ldquo;{filter}&rdquo;.
             </div>
           )}
-        </div>
 
-        {/* Modal: Full Inspect Dialog */}
-        {selectedSub && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-            <div className="relative w-full max-w-2xl bg-parsi-ivory border-2 border-parsi-gold rounded-3xl p-6 sm:p-8 text-parsi-indigo shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-parsi-beige pb-4">
-                <div>
-                  <span className="text-xs uppercase tracking-wider text-parsi-orange font-semibold">
-                    Submission Inspection
-                  </span>
-                  <h3 className="font-serif text-2xl font-bold text-parsi-indigo">
-                    {selectedSub.title}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setSelectedSub(null)}
-                  className="text-xs uppercase font-semibold text-parsi-indigo/60 hover:text-parsi-indigo px-2 py-1"
-                >
-                  Close
-                </button>
-              </div>
-
-              <div className="space-y-4 text-xs sm:text-sm font-sans">
-                <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-parsi-beige/40">
+          {selectedSub && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-heritage-charcoal/85 backdrop-blur-sm"
+            >
+              <div className="relative w-full max-w-2xl bg-heritage-beige border-2 border-heritage-gold rounded-3xl p-6 sm:p-8 text-heritage-charcoal shadow-warm-lg space-y-5 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-start justify-between border-b border-heritage-beige-dark pb-4">
                   <div>
-                    <span className="text-parsi-indigo/60 block text-[11px]">Contributor:</span>
+                    <span className="font-display text-xs uppercase tracking-widest text-heritage-red">
+                      Moderation Review ({selectedSub.status})
+                    </span>
+                    <h3 className="font-serif text-2xl font-medium text-heritage-charcoal mt-1">
+                      {selectedSub.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSub(null)}
+                    className="font-display text-xs uppercase text-heritage-charcoal/70 hover:text-heritage-red px-2 py-1"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-heritage-beige-dark/55 text-xs font-sans">
+                  <div>
+                    <span className="text-heritage-charcoal/65 block">Contributor Name:</span>
                     <strong>{selectedSub.contributor_name}</strong>
                   </div>
                   <div>
-                    <span className="text-parsi-indigo/60 block text-[11px]">Email:</span>
-                    <span>{selectedSub.email || 'Not provided'}</span>
+                    <span className="text-heritage-charcoal/65 block">Private Email:</span>
+                    <span>{selectedSub.email || 'Not supplied'}</span>
                   </div>
                   <div>
-                    <span className="text-parsi-indigo/60 block text-[11px]">Category:</span>
-                    <span className="capitalize">{selectedSub.category || 'General'}</span>
+                    <span className="text-heritage-charcoal/65 block">Display Name Consent:</span>
+                    <strong>{selectedSub.display_name_consent ? 'Yes' : 'Anonymous only'}</strong>
                   </div>
                   <div>
-                    <span className="text-parsi-indigo/60 block text-[11px]">Current Status:</span>
-                    <strong className="capitalize">{selectedSub.status}</strong>
+                    <span className="text-heritage-charcoal/65 block">Related Tradition:</span>
+                    <span>{selectedSub.related_tradition_slug || 'General'}</span>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                    Full Story Text:
+                <div className="space-y-1.5">
+                  <span className="font-display text-xs uppercase tracking-wider text-heritage-charcoal block">
+                    Submitted Story Text
                   </span>
-                  <p className="p-4 rounded-xl bg-parsi-ivory-light border border-parsi-beige-dark/40 text-parsi-indigo/90 leading-relaxed whitespace-pre-line font-sans text-sm">
+                  <div className="p-4 rounded-xl bg-heritage-beige border border-heritage-gold/40 text-sm leading-relaxed whitespace-pre-line font-sans">
                     {selectedSub.story_content}
-                  </p>
+                  </div>
                 </div>
 
-                {selectedSub.image_url && (
+                {selectedSub.signed_attachment_urls && selectedSub.signed_attachment_urls.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                      Attached Image:
+                    <span className="font-display text-xs uppercase tracking-wider text-heritage-charcoal block">
+                      Private Submission Attachment (Signed Review Link)
                     </span>
-                    <div className="rounded-xl overflow-hidden border border-parsi-gold/40 max-h-60">
-                      <img src={selectedSub.image_url} alt="Attached submission" className="w-full h-full object-cover" />
-                    </div>
+                    {selectedSub.signed_attachment_urls.map((url, idx) => (
+                      <div key={idx} className="rounded-xl overflow-hidden border border-heritage-gold/45 bg-heritage-charcoal">
+                        <img src={url} alt="Submission attachment" className="w-full max-h-72 object-contain" />
+                      </div>
+                    ))}
                   </div>
                 )}
-              </div>
 
-              <div className="pt-4 border-t border-parsi-beige flex items-center justify-end gap-3">
-                <button
-                  onClick={() => {
-                    handleStatusChange(selectedSub.id, 'rejected');
-                    setSelectedSub(null);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold"
-                >
-                  Reject
-                </button>
-                <button
-                  onClick={() => {
-                    handleStatusChange(selectedSub.id, 'approved');
-                    setSelectedSub(null);
-                  }}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                >
-                  Approve for Publication
-                </button>
+                <div className="space-y-1.5">
+                  <label htmlFor="admin-notes" className="font-display text-xs uppercase tracking-wider text-heritage-charcoal block">
+                    Curator Review Notes (Internal Only)
+                  </label>
+                  <textarea
+                    id="admin-notes"
+                    rows={2}
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm font-sans"
+                  />
+                </div>
+
+                <div className="pt-4 border-t border-heritage-beige-dark flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === selectedSub.id}
+                    onClick={() => updateSubmission(selectedSub.id, { status: 'archived', admin_notes: notesDraft })}
+                    className="px-3.5 py-2 rounded-xl bg-heritage-beige-dark text-heritage-charcoal font-display text-xs uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Archive</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === selectedSub.id}
+                    onClick={() => updateSubmission(selectedSub.id, { status: 'rejected', admin_notes: notesDraft })}
+                    className="px-3.5 py-2 rounded-xl bg-heritage-red/15 text-heritage-red font-display text-xs uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Reject</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === selectedSub.id}
+                    onClick={() => updateSubmission(selectedSub.id, { status: 'approved', admin_notes: notesDraft })}
+                    className="px-3.5 py-2 rounded-xl bg-heritage-charcoal text-heritage-gold font-display text-xs uppercase tracking-wider flex items-center gap-1"
+                  >
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Mark Approved</span>
+                  </button>
+                  {selectedSub.status !== 'published' && (
+                    <button
+                      type="button"
+                      disabled={busyId === selectedSub.id}
+                      onClick={() =>
+                        updateSubmission(selectedSub.id, { publishToArchive: true, admin_notes: notesDraft })
+                      }
+                      className="px-4 py-2 rounded-xl bg-heritage-orange hover:bg-heritage-orange-hover text-heritage-charcoal font-display font-medium text-xs uppercase tracking-wider flex items-center gap-1"
+                    >
+                      <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Approve and Publish Story</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-
-      </div>
+          )}
+        </div>
+      )}
     </AdminLayout>
   );
 }
-

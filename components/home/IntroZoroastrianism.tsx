@@ -1,93 +1,87 @@
 import React from 'react';
 import Link from 'next/link';
-import { Sparkles, ArrowRight, Sun, Flame, BookOpen } from 'lucide-react';
+import { ArrowRight, Sun } from 'lucide-react';
+import CulturalPlaceholderVisual from '@/components/ui/CulturalPlaceholderVisual';
 
 export default function IntroZoroastrianism() {
   return (
-    <section className="py-20 lg:py-28 bg-parsi-ivory text-parsi-indigo border-b border-parsi-beige">
+    <section className="py-20 lg:py-24 bg-heritage-beige text-heritage-charcoal border-b border-heritage-beige-dark">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          
-          {/* Editorial Visual Column */}
+          {/* Editorial Visual Frame */}
           <div className="lg:col-span-5 order-2 lg:order-1">
-            <div className="relative">
-              {/* Outer decorative border */}
-              <div className="absolute -inset-4 rounded-3xl bg-parsi-beige/60 -rotate-1 border border-parsi-gold/40" />
-              <div className="relative rounded-2xl overflow-hidden shadow-warm-lg bg-parsi-indigo-deep text-parsi-ivory border-2 border-parsi-gold/30">
-                <img
-                  src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80"
-                  alt="Zoroastrian Ancient Heritage"
-                  className="w-full h-80 object-cover opacity-85"
-                />
-                <div className="p-6 bg-parsi-indigo space-y-3">
-                  <div className="flex items-center gap-2 text-parsi-gold text-xs font-semibold uppercase tracking-wider">
-                    <Sun className="w-4 h-4 text-parsi-orange" />
-                    <span>One of Humanity&apos;s Oldest Monotheistic Faiths</span>
-                  </div>
-                  <blockquote className="font-serif italic text-sm text-parsi-ivory/90 leading-relaxed">
-                    &ldquo;Happiness comes to him who brings happiness to others.&rdquo;
-                  </blockquote>
-                  <p className="text-[11px] text-parsi-gold font-sans uppercase tracking-widest text-right">
-                    — From the Gathas of Zarathustra (Yasna 43.1)
-                  </p>
+            <div className="rounded-2xl overflow-hidden shadow-warm-lg bg-heritage-charcoal text-heritage-beige border-2 border-heritage-gold/40">
+              <CulturalPlaceholderVisual
+                title="Zoroastrian Heritage Visual"
+                subtitle="Awaiting archival photograph or historical manuscript image"
+                label="Editorial Visual Placeholder"
+                className="h-64"
+                variant="sacred"
+              />
+              <div className="p-6 bg-heritage-overlay space-y-3 border-t border-heritage-gold/25">
+                <div className="flex items-center gap-2 text-heritage-gold font-display text-xs uppercase tracking-widest">
+                  <Sun className="w-4 h-4 text-heritage-orange" aria-hidden="true" />
+                  <span>The Gathas of Zarathustra</span>
                 </div>
+                <blockquote className="font-serif italic text-base text-heritage-beige/95 leading-relaxed">
+                  &ldquo;May Ahura Mazda grant happiness to the person through whom happiness comes to any other.&rdquo;
+                </blockquote>
+                <p className="text-xs text-heritage-gold font-display uppercase tracking-widest text-right">
+                  Yasna 43.1 (Avesta.org)
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Text & Exposition Column */}
+          {/* Exposition */}
           <div className="lg:col-span-7 order-1 lg:order-2 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-parsi-beige text-parsi-orange text-xs font-semibold uppercase tracking-widest">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Ancient Iranian Heritage</span>
-            </div>
+            <span className="inline-block px-3.5 py-1 rounded-full bg-heritage-beige-dark text-heritage-red font-display text-xs uppercase tracking-widest">
+              Ancient Iranian Origins
+            </span>
 
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-parsi-indigo tracking-tight leading-tight">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-medium text-heritage-charcoal leading-tight">
               What is Zoroastrianism?
             </h2>
 
-            <div className="space-y-4 text-base sm:text-lg text-parsi-indigo/80 leading-relaxed font-sans">
+            <div className="space-y-4 text-base sm:text-lg text-heritage-charcoal/85 leading-relaxed font-sans">
               <p>
-                Founded over three millennia ago in ancient Iran by the prophet <strong>Zarathustra</strong> (known in Greek as <em>Zoroaster</em>), Zoroastrianism is one of the world&apos;s earliest monotheistic and ethical belief systems.
+                Founded in ancient Iran by the prophet <strong>Zarathustra</strong> (known in Greek as <em>Zoroaster</em>), Zoroastrianism is widely recognised as one of the world&apos;s oldest continuously practised ethical religions with strong monotheistic foundations, though scholars note that its early dualistic cosmology remains a subject of academic discussion.
               </p>
               <p>
-                At its center is <strong>Ahura Mazda</strong>—the &ldquo;Wise Lord&rdquo;—the supreme creator of radiant cosmic order, goodness, and light. Zoroastrian cosmology envisions a profound spiritual struggle between truth and deception, inviting every human being to actively participate as a co-worker with the divine to heal the world.
+                At its heart stands <strong>Ahura Mazda</strong> (the &ldquo;Wise Lord&rdquo;), the uncreated source of cosmic order, truth (<em>Asha</em>), and light. Humanity is invited to exercise free will and serve as active partners in upholding good over deceit (<em>Druj</em>).
               </p>
               <p>
-                Rather than demanding passive obedience or rigid asceticism, Zarathustra taught an empowering moral triad that directs every conscious moment of life:
+                Zarathustra&apos;s teachings centre on a clear, practical ethical framework woven into daily life:
               </p>
             </div>
 
-            {/* Threefold path highlight boxes */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-4 rounded-xl bg-parsi-ivory-light border border-parsi-gold/40 shadow-sm text-center">
-                <span className="block font-serif text-lg font-bold text-parsi-indigo">Humata</span>
-                <span className="text-xs font-semibold text-parsi-orange uppercase tracking-wider">Good Thoughts</span>
+              <div className="p-4 rounded-xl bg-heritage-beige-dark/55 border border-heritage-gold/45 text-center">
+                <span className="block font-serif text-xl font-medium text-heritage-charcoal">Humata</span>
+                <span className="font-display text-xs text-heritage-red uppercase tracking-wider">Good Thoughts</span>
               </div>
-              <div className="p-4 rounded-xl bg-parsi-ivory-light border border-parsi-gold/40 shadow-sm text-center">
-                <span className="block font-serif text-lg font-bold text-parsi-indigo">Hukhta</span>
-                <span className="text-xs font-semibold text-parsi-orange uppercase tracking-wider">Good Words</span>
+              <div className="p-4 rounded-xl bg-heritage-beige-dark/55 border border-heritage-gold/45 text-center">
+                <span className="block font-serif text-xl font-medium text-heritage-charcoal">Hukhta</span>
+                <span className="font-display text-xs text-heritage-red uppercase tracking-wider">Good Words</span>
               </div>
-              <div className="p-4 rounded-xl bg-parsi-ivory-light border border-parsi-gold/40 shadow-sm text-center">
-                <span className="block font-serif text-lg font-bold text-parsi-indigo">Huvarshta</span>
-                <span className="text-xs font-semibold text-parsi-orange uppercase tracking-wider">Good Deeds</span>
+              <div className="p-4 rounded-xl bg-heritage-beige-dark/55 border border-heritage-gold/45 text-center">
+                <span className="block font-serif text-xl font-medium text-heritage-charcoal">Huvarshta</span>
+                <span className="font-display text-xs text-heritage-red uppercase tracking-wider">Good Deeds</span>
               </div>
             </div>
 
-            <div className="pt-4">
+            <div className="pt-3">
               <Link
                 href="/zoroastrianism"
-                className="inline-flex items-center gap-2 font-semibold text-parsi-orange hover:text-parsi-orange-hover text-sm uppercase tracking-wider group"
+                className="inline-flex items-center gap-2 font-display uppercase tracking-wider text-sm text-heritage-red hover:text-heritage-red-dark group"
               >
-                <span>Read the Complete Guide to Zoroastrianism</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1.5" />
+                <span>Explore All Zoroastrian Beliefs</span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
             </div>
           </div>
-
         </div>
       </div>
     </section>
   );
 }
-

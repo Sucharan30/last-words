@@ -1,159 +1,177 @@
 import React from 'react';
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { sampleTraditions } from '@/lib/data/traditionsData';
-import { sampleStories } from '@/lib/data/storiesData';
-import { Sparkles, ArrowLeft, ArrowRight, CheckCircle2, BookOpen, HeartHandshake, MapPin } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import PageHeader from '@/components/ui/PageHeader';
+import CulturalPlaceholderVisual from '@/components/ui/CulturalPlaceholderVisual';
+import { EmptyState } from '@/components/ui/StateDisplay';
+import { contentService } from '@/lib/services/contentService';
+
+export const dynamic = 'force-dynamic';
 
 interface TraditionDetailPageProps {
-  params: {
-    slug: string;
+  params: { slug: string };
+}
+
+export async function generateMetadata({ params }: TraditionDetailPageProps): Promise<Metadata> {
+  const tradition = await contentService.getTraditionBySlug(params.slug, true);
+  if (!tradition) return { title: 'Tradition Not Found | The Last Words' };
+  return {
+    title: `${tradition.title} | Traditions | The Last Words`,
+    description: tradition.description,
   };
 }
 
-export function generateStaticParams() {
-  return sampleTraditions.map((t) => ({
-    slug: t.slug,
-  }));
-}
-
-export default function TraditionDetailPage({ params }: TraditionDetailPageProps) {
-  const tradition = sampleTraditions.find((t) => t.slug === params.slug);
+export default async function TraditionDetailPage({ params }: TraditionDetailPageProps) {
+  const [tradition, allTraditions, storiesResult] = await Promise.all([
+    contentService.getTraditionBySlug(params.slug, true),
+    contentService.getTraditions(true),
+    contentService.getStories({ traditionSlug: params.slug }, true),
+  ]);
 
   if (!tradition) {
     notFound();
   }
 
-  // Find related stories connected to this tradition
-  const relatedStories = sampleStories.filter(
-    (s) => s.tradition_slug === tradition.slug
+  const relatedStories = storiesResult.data;
+  const relatedTraditionObjects = allTraditions.filter((t) =>
+    (tradition.related_traditions || []).includes(t.slug)
   );
 
   return (
-    <div className="bg-parsi-ivory text-parsi-indigo min-h-screen">
-      
-      {/* Breadcrumb & Hero Header */}
-      <section className="bg-parsi-indigo-deep text-parsi-ivory py-16 lg:py-24 relative overflow-hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
-          <Link
-            href="/traditions"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-parsi-gold hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to All Traditions</span>
-          </Link>
+    <div className="bg-heritage-beige text-heritage-charcoal min-h-screen">
+      <PageHeader
+        tagline={`Category: ${tradition.category}`}
+        title={tradition.title}
+        subtitle={tradition.subtitle || undefined}
+        description={tradition.description}
+        backHref="/traditions"
+        backLabel="Back to All Traditions"
+      />
 
-          <div className="space-y-2">
-            <span className="text-xs uppercase tracking-widest text-parsi-orange font-semibold">
-              Category: {tradition.category}
-            </span>
-            <h1 className="font-serif text-4xl sm:text-6xl font-bold tracking-tight text-white leading-tight">
-              {tradition.title}
-            </h1>
-            {tradition.subtitle && (
-              <p className="font-serif italic text-xl sm:text-2xl text-parsi-gold-light">
-                {tradition.subtitle}
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Main Content Layout */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
-        
-        {/* Full-width Image Showcase */}
-        <div className="rounded-3xl overflow-hidden shadow-warm-lg border-2 border-parsi-gold/30 relative h-96 lg:h-[450px]">
-          <img
-            src={tradition.image_url}
-            alt={tradition.title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-8">
-            <p className="text-sm sm:text-base text-parsi-ivory/90 font-serif italic max-w-2xl">
-              &ldquo;{tradition.description}&rdquo;
-            </p>
-          </div>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16 space-y-16">
+        {/* Image or Archival Placeholder */}
+        <div className="rounded-3xl overflow-hidden shadow-warm-lg border-2 border-heritage-gold/40 bg-heritage-charcoal">
+          {tradition.image_url ? (
+            <img
+              src={tradition.image_url}
+              alt={tradition.title}
+              className="w-full h-80 sm:h-[420px] object-cover"
+            />
+          ) : (
+            <CulturalPlaceholderVisual
+              title={tradition.title}
+              subtitle="Authentic ceremony photograph awaiting addition by Site Admin: Theia Ginwalla"
+              label="Tradition Photograph Slot"
+              className="h-72 sm:h-80"
+              variant="archival"
+            />
+          )}
         </div>
 
-        {/* Narrative & Explanation */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
-          {/* Main Prose */}
+        {/* Main Content + Sidebar */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-8 space-y-6">
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-parsi-indigo">
-              Cultural & Ceremonial Practice
+            <h2 className="font-serif text-3xl font-medium text-heritage-charcoal">
+              Cultural and Ceremonial Practice
             </h2>
-            <div className="prose prose-lg max-w-none text-parsi-indigo/85 leading-relaxed font-sans space-y-4 whitespace-pre-line">
+            <div className="space-y-4 text-base sm:text-lg text-heritage-charcoal/85 leading-relaxed font-sans whitespace-pre-line">
               {tradition.content}
             </div>
 
-            {/* Historical Significance Callout */}
             {tradition.historical_significance && (
-              <div className="mt-8 p-6 rounded-2xl bg-parsi-beige/50 border-l-4 border-parsi-orange space-y-2">
-                <span className="text-xs uppercase tracking-widest text-parsi-orange font-semibold block">
+              <div className="mt-6 p-6 rounded-2xl bg-heritage-beige-dark/60 border-l-4 border-heritage-red space-y-2">
+                <span className="font-display text-xs uppercase tracking-widest text-heritage-red block">
                   Historical Significance
                 </span>
-                <p className="text-sm sm:text-base text-parsi-indigo/80 font-serif leading-relaxed italic">
+                <p className="text-sm sm:text-base text-heritage-charcoal/85 font-serif italic leading-relaxed">
                   {tradition.historical_significance}
                 </p>
               </div>
             )}
           </div>
 
-          {/* Sidebar: Key Ritual Elements */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="p-6 rounded-2xl bg-parsi-indigo text-parsi-ivory border border-parsi-gold/30 shadow-md space-y-4">
-              <h3 className="font-serif text-lg font-bold text-parsi-gold flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-parsi-orange" />
-                <span>Sacred Elements</span>
-              </h3>
-              <ul className="space-y-3">
-                {tradition.key_elements?.map((elem, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-parsi-ivory/85">
-                    <CheckCircle2 className="w-4 h-4 text-parsi-gold shrink-0 mt-0.5" />
-                    <span>{elem}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <aside className="lg:col-span-4 space-y-6">
+            {tradition.key_elements && tradition.key_elements.length > 0 && (
+              <div className="p-6 rounded-2xl bg-heritage-charcoal text-heritage-beige border border-heritage-gold/40 shadow-warm space-y-4">
+                <h3 className="font-serif text-xl font-medium text-heritage-gold flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-heritage-orange" aria-hidden="true" />
+                  <span>Key Elements</span>
+                </h3>
+                <ul className="space-y-3">
+                  {tradition.key_elements.map((elem, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-sm text-heritage-beige/85 font-sans">
+                      <CheckCircle2 className="w-4 h-4 text-heritage-gold shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{elem}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-            {/* Contribute Prompt */}
-            <div className="p-6 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/60 shadow-sm space-y-3">
-              <h4 className="font-serif text-base font-bold text-parsi-indigo">
-                Have a family memory of this tradition?
+            <div className="p-6 rounded-2xl bg-heritage-beige-dark/55 border border-heritage-gold/45 space-y-3">
+              <h4 className="font-display text-base uppercase tracking-wider text-heritage-charcoal">
+                Share a Family Memory
               </h4>
-              <p className="text-xs text-parsi-indigo/70 leading-relaxed font-sans">
-                Contribute your oral history, photographs, or recollections to be archived under this ceremony.
+              <p className="text-xs text-heritage-charcoal/80 leading-relaxed font-sans">
+                Do you or your family elders have personal stories or photographs linked to {tradition.title}?
               </p>
               <Link
                 href="/share-story"
-                className="inline-block w-full text-center py-2.5 rounded-xl bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory font-semibold text-xs uppercase tracking-wider transition-colors"
+                className="block w-full text-center py-2.5 rounded-xl bg-heritage-red hover:bg-heritage-red-dark text-heritage-beige font-display text-xs uppercase tracking-wider transition-colors"
               >
                 Share Your Story
               </Link>
             </div>
-          </div>
-
+          </aside>
         </section>
 
-        {/* Section: Related Community Stories */}
-        <section className="pt-8 border-t border-parsi-beige space-y-8">
+        {/* Related Traditions */}
+        {relatedTraditionObjects.length > 0 && (
+          <section className="pt-8 border-t border-heritage-beige-dark space-y-6">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-heritage-charcoal">
+              Related Traditions
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {relatedTraditionObjects.map((rel) => (
+                <Link
+                  key={rel.id}
+                  href={`/traditions/${rel.slug}`}
+                  className="p-5 rounded-2xl bg-heritage-beige-dark/45 border border-heritage-gold/40 hover:border-heritage-orange transition-colors flex items-center justify-between gap-4 group"
+                >
+                  <div>
+                    <span className="font-display text-xs uppercase tracking-wider text-heritage-red">
+                      {rel.category}
+                    </span>
+                    <h3 className="font-serif text-xl font-medium text-heritage-charcoal group-hover:text-heritage-red">
+                      {rel.title}
+                    </h3>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Related Community Stories */}
+        <section className="pt-8 border-t border-heritage-beige-dark space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <span className="text-xs uppercase tracking-widest text-parsi-orange font-semibold">
-                Oral Archive Connections
+              <span className="font-display text-xs uppercase tracking-widest text-heritage-red">
+                Oral Archive
               </span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-parsi-indigo">
-                Community Voices Connected to {tradition.title}
+              <h2 className="font-serif text-2xl sm:text-3xl font-medium text-heritage-charcoal">
+                Community Stories Connected to {tradition.title}
               </h2>
             </div>
             <Link
               href="/stories"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs uppercase tracking-wider font-semibold text-parsi-orange hover:text-parsi-orange-hover"
+              className="hidden sm:inline-flex items-center gap-1.5 font-display text-xs uppercase tracking-wider text-heritage-red hover:text-heritage-red-dark"
             >
-              <span>Explore All Stories</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <span>All Stories</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -163,45 +181,36 @@ export default function TraditionDetailPage({ params }: TraditionDetailPageProps
                 <Link
                   key={story.id}
                   href={`/stories/${story.slug}`}
-                  className="group p-6 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 hover:border-parsi-gold shadow-sm hover:shadow-warm-lg transition-all flex flex-col justify-between"
+                  className="group p-6 rounded-2xl bg-heritage-beige border border-heritage-gold/40 hover:border-heritage-orange shadow-sm hover:shadow-warm transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-2">
-                    <span className="text-xs text-parsi-orange font-semibold">
-                      Recorded from {story.contributor_name} {story.contributor_age && `(Age ${story.contributor_age})`}
+                    <span className="font-display text-xs uppercase tracking-wider text-heritage-red">
+                      Shared by {story.contributor_name}
                     </span>
-                    <h4 className="font-serif text-xl font-bold text-parsi-indigo group-hover:text-parsi-orange transition-colors">
+                    <h3 className="font-serif text-2xl font-medium text-heritage-charcoal group-hover:text-heritage-red transition-colors">
                       {story.title}
-                    </h4>
-                    <p className="text-xs sm:text-sm text-parsi-indigo/70 line-clamp-3 leading-relaxed font-sans">
+                    </h3>
+                    <p className="text-sm text-heritage-charcoal/80 line-clamp-3 font-sans">
                       {story.short_description}
                     </p>
                   </div>
-                  <div className="pt-4 mt-4 border-t border-parsi-beige flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-parsi-orange group-hover:text-parsi-indigo">
-                    <span>Read Oral Memoir</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                  <div className="pt-4 mt-4 border-t border-heritage-beige-dark flex items-center justify-between font-display text-xs uppercase tracking-wider text-heritage-red">
+                    <span>Read Story</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </div>
                 </Link>
               ))}
             </div>
           ) : (
-            <div className="p-8 rounded-2xl bg-parsi-beige/40 text-center space-y-3">
-              <p className="font-serif text-lg text-parsi-indigo">Be the first to share an oral memory for {tradition.title}</p>
-              <p className="text-xs text-parsi-indigo/70 max-w-md mx-auto">
-                No approved public stories are linked to this tradition yet. We invite you to record your family&apos;s memories.
-              </p>
-              <Link
-                href="/share-story"
-                className="inline-block px-5 py-2.5 rounded-full bg-parsi-orange text-parsi-ivory text-xs uppercase tracking-wider font-semibold"
-              >
-                Submit Story
-              </Link>
-            </div>
+            <EmptyState
+              title={`Share a Memory About ${tradition.title}`}
+              message="No published community stories are linked to this tradition yet. Approved oral memories submitted by community members will appear here."
+              actionHref="/share-story"
+              actionLabel="Share Your Story"
+            />
           )}
         </section>
-
       </div>
-
     </div>
   );
 }
-

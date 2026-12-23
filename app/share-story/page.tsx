@@ -1,40 +1,32 @@
 import React from 'react';
+import PageHeader from '@/components/ui/PageHeader';
 import StorySubmissionForm from '@/components/forms/StorySubmissionForm';
-import { HeartHandshake, Sparkles, ShieldCheck } from 'lucide-react';
+import { contentService } from '@/lib/services/contentService';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Share Your Story | The Last Words – Generations Exchange',
-  description: 'Contribute your family memories, elder interviews, or cultural photographs to the permanent digital Zoroastrian archive.',
+  title: 'Share Your Story | The Last Words',
+  description:
+    'Share a personal memory, elder interview, or family photograph with The Last Words cultural preservation archive.',
 };
 
-export default function ShareStoryPage() {
+export default async function ShareStoryPage() {
+  const traditions = await contentService.getTraditions(true);
+
   return (
-    <div className="bg-parsi-ivory text-parsi-indigo min-h-screen">
-      
-      {/* Header */}
-      <section className="bg-parsi-indigo-deep text-parsi-ivory py-16 lg:py-20 relative overflow-hidden">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-parsi-indigo border border-parsi-gold/40 text-parsi-gold text-xs font-semibold uppercase tracking-widest">
-            <HeartHandshake className="w-3.5 h-3.5 text-parsi-orange" />
-            <span>Community Contribution</span>
-          </div>
+    <div className="bg-heritage-beige text-heritage-charcoal min-h-screen">
+      <PageHeader
+        tagline="Community Storytelling"
+        title="Share Your Story"
+        description="Preserve a family memory, elder recollection, or cherished photograph in our cultural archive. Every submission is reviewed privately before publication."
+        backHref="/"
+        backLabel="Back to Homepage"
+      />
 
-          <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight text-white leading-tight">
-            Share Your Family Story
-          </h1>
-
-          <p className="text-base text-parsi-ivory/80 max-w-xl mx-auto font-sans leading-relaxed">
-            Record a memory, an elder interview, or a traditional recipe. Help preserve our heritage for future generations.
-          </p>
-        </div>
-      </section>
-
-      {/* Form Container */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <StorySubmissionForm />
+        <StorySubmissionForm traditions={traditions} />
       </div>
-
     </div>
   );
 }
-

@@ -1,204 +1,334 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Flame, Trophy, HelpCircle, RotateCcw, AlertCircle, CheckCircle2, Sparkles, ArrowRight, Lightbulb } from 'lucide-react';
+import {
+  Flame,
+  Trophy,
+  HelpCircle,
+  RotateCcw,
+  AlertCircle,
+  ArrowRight,
+  Lightbulb,
+  Shuffle,
+  Undo2,
+} from 'lucide-react';
 import { GamePuzzle } from '@/types';
-import { validateMove, getDailyPuzzle } from '@/lib/data/puzzlesData';
 
-interface WordLadderGameProps {
-  puzzle?: GamePuzzle;
-}
+const MAX_HINTS = 3;
 
-export default function WordLadderGame({ puzzle }: WordLadderGameProps) {
-  const activePuzzle = puzzle || getDailyPuzzle();
-  const targetWord = (activePuzzle.target_word || 'FIRE').toUpperCase();
-  const startWord = (activePuzzle.starting_word || 'COLD').toUpperCase();
-
-  const [history, setHistory] = useState<string[]>([startWord]);
+export default function WordLadderGame() {
+  const [puzzle, setPuzzle] = useState<GamePuzzle | null>(null);
+  const [roundNumber, setRoundNumber] = useState<number>(0);
+  const [history, setHistory] = useState<string[]>([]);
   const [inputWord, setInputWord] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hintWord, setHintWord] = useState<string | null>(null);
+  const [hintsUsed, setHintsUsed] = useState<number>(0);
   const [isWon, setIsWon] = useState<boolean>(false);
   const [showRules, setShowRules] = useState<boolean>(false);
-  const [showHint, setShowHint] = useState<boolean>(false);
+  const [loadingPuzzle, setLoadingPuzzle] = useState<boolean>(true);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [fetchingHint, setFetchingHint] = useState<boolean>(false);
 
-  const currentWord = history[history.length - 1];
+  const loadRound = async (excludeId?: string, nextRound = 0) => {
+    setLoadingPuzzle(true);
+    setErrorMsg(null);
+    setHintWord(null);
+    try {
+      const params = new URLSearchParams();
+      if (excludeId) params.set('exclude', excludeId);
+      if (nextRound > 0) params.set('round', String(nextRound));
 
-  // Calculate locked indices for the current word
-  const getLockedIndices = (word: string): number[] => {
-    const locked: number[] = [];
-    for (let i = 0; i < 4; i++) {
-      if (word[i] === targetWord[i]) {
-        locked.push(i);
+      const res = await fetch(`/api/game/puzzle?${params.toString()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.puzzle) {
+        const start = String(data.puzzle.starting_word).toUpperCase();
+        setPuzzle(data.puzzle);
+        setHistory([start]);
+        setInputWord('');
+        setHintsUsed(0);
+        setIsWon(false);
+      } else {
+        setErrorMsg('Unable to load puzzle.');
       }
+    } catch {
+      setErrorMsg('Unable to load puzzle right now.');
+    } finally {
+      setLoadingPuzzle(false);
     }
-    return locked;
   };
 
-  const currentLocked = getLockedIndices(currentWord);
+  useEffect(() => {
+    loadRound();
+  }, []);
 
-  const handleGuessSubmit = (e: React.FormEvent) => {
+  const currentWord = history[history.length - 1] || '';
+  const targetWord = puzzle?.target_word || 'FIRE';
+
+  const handleGuessSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg(null);
+    if (!puzzle || isWon || submitting) return;
 
     const guess = inputWord.toUpperCase().trim();
-    if (!guess) return;
-
-    const validation = validateMove(currentWord, guess, targetWord);
-    if (!validation.valid) {
-      setErrorMsg(validation.error || 'Invalid move.');
+    if (guess.length !== 4) {
+      setErrorMsg('Please enter a four-letter word.');
       return;
     }
 
-    const newHistory = [...history, guess];
-    setHistory(newHistory);
-    setInputWord('');
+    setSubmitting(true);
+    setErrorMsg(null);
 
-    if (guess === targetWord) {
-      setIsWon(true);
-      try {
-        confetti({
-          particleCount: 120,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: ['#D8AA55', '#C66B35', '#25234A'],
-        });
-      } catch (err) {
-        // Safe fallback if canvas is not ready
+    try {
+      const res = await fetch('/api/game/step', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentWord,
+          nextWord: guess,
+          targetWord,
+        }),
+      });
+
+      const data = await res.json();
+      if (!data.valid) {
+        setErrorMsg(data.error || 'Invalid move.');
+        return;
       }
+
+      setHistory((prev) => [...prev, guess]);
+      setInputWord('');
+      setHintWord(null);
+
+      if (data.isSolved) {
+        setIsWon(true);
+        try {
+          confetti({
+            particleCount: 100,
+            spread: 65,
+            origin: { y: 0.6 },
+            colors: ['#C9A227', '#E8731A', '#A62B1F'],
+          });
+        } catch {
+          // Ignore confetti canvas errors
+        }
+      }
+    } catch {
+      setErrorMsg('Could not validate your word. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleReset = () => {
-    setHistory([startWord]);
+  const handleRequestHint = async () => {
+    if (!puzzle || isWon || fetchingHint || hintsUsed >= MAX_HINTS) return;
+
+    setFetchingHint(true);
+    setErrorMsg(null);
+
+    try {
+      const res = await fetch('/api/game/hint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          puzzleId: puzzle.id,
+          currentWord,
+          targetWord,
+          hintsUsed,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Hint unavailable.');
+        return;
+      }
+
+      setHintWord(data.nextWord);
+      setHintsUsed(data.hintsUsed);
+    } catch {
+      setErrorMsg('Unable to fetch hint right now.');
+    } finally {
+      setFetchingHint(false);
+    }
+  };
+
+  const handleStepBack = () => {
+    if (history.length <= 1 || isWon) return;
+    setHistory((prev) => prev.slice(0, -1));
+    setErrorMsg(null);
+    setHintWord(null);
+  };
+
+  const handleResetRound = () => {
+    if (!puzzle) return;
+    setHistory([puzzle.starting_word.toUpperCase()]);
     setInputWord('');
     setErrorMsg(null);
+    setHintWord(null);
     setIsWon(false);
   };
 
+  const handleNewRound = () => {
+    const next = roundNumber + 1;
+    setRoundNumber(next);
+    loadRound(puzzle?.id, next);
+  };
+
+  if (loadingPuzzle || !puzzle) {
+    return (
+      <div className="max-w-3xl mx-auto p-12 rounded-3xl bg-heritage-beige-dark/50 border border-heritage-gold/40 text-center font-serif text-xl text-heritage-charcoal">
+        Preparing word ladder puzzle...
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      
-      {/* Game Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-parsi-indigo text-parsi-ivory border border-parsi-gold/30">
+    <div className="max-w-3xl mx-auto space-y-6">
+      {/* Control Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-heritage-charcoal text-heritage-beige border border-heritage-gold/40 shadow-warm">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-parsi-orange flex items-center justify-center text-white shadow-sm">
-            <Flame className="w-6 h-6 fill-current text-parsi-gold" />
+          <div className="w-10 h-10 rounded-xl bg-heritage-red flex items-center justify-center text-heritage-gold border border-heritage-gold/40">
+            <Flame className="w-5 h-5 text-heritage-orange" aria-hidden="true" />
           </div>
           <div>
-            <span className="text-[11px] uppercase tracking-wider text-parsi-gold font-semibold">
-              Daily Challenge • {activePuzzle.puzzle_date}
+            <span className="font-display text-xs uppercase tracking-widest text-heritage-gold block">
+              {puzzle.difficulty} Round | Par {puzzle.min_steps} Steps
             </span>
-            <div className="font-serif text-lg font-bold text-white flex items-center gap-2">
-              <span>{startWord}</span>
-              <ArrowRight className="w-4 h-4 text-parsi-orange" />
-              <span className="text-parsi-gold">{targetWord}</span>
+            <div className="font-serif text-xl font-medium text-heritage-beige flex items-center gap-2">
+              <span>{puzzle.starting_word}</span>
+              <ArrowRight className="w-4 h-4 text-heritage-orange" aria-hidden="true" />
+              <span className="text-heritage-gold">{targetWord}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setShowRules(true)}
-            className="px-3.5 py-1.5 rounded-lg bg-parsi-indigo-deep hover:bg-parsi-indigo-light text-parsi-gold text-xs font-semibold flex items-center gap-1.5 border border-parsi-gold/30 transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-heritage-overlay hover:bg-heritage-charcoal text-heritage-gold font-display text-xs uppercase tracking-wider flex items-center gap-1.5 border border-heritage-gold/35 transition-colors"
           >
-            <HelpCircle className="w-3.5 h-3.5" />
+            <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Rules</span>
           </button>
 
           <button
-            onClick={() => setShowHint(!showHint)}
-            className="px-3.5 py-1.5 rounded-lg bg-parsi-indigo-deep hover:bg-parsi-indigo-light text-parsi-gold-light text-xs font-semibold flex items-center gap-1.5 border border-parsi-gold/30 transition-colors"
+            type="button"
+            onClick={handleRequestHint}
+            disabled={isWon || hintsUsed >= MAX_HINTS || fetchingHint}
+            className="px-3 py-1.5 rounded-lg bg-heritage-overlay hover:bg-heritage-charcoal text-heritage-beige font-display text-xs uppercase tracking-wider flex items-center gap-1.5 border border-heritage-gold/35 disabled:opacity-45 transition-colors"
           >
-            <Lightbulb className="w-3.5 h-3.5 text-parsi-gold" />
-            <span>Hint</span>
+            <Lightbulb className="w-3.5 h-3.5 text-heritage-orange" aria-hidden="true" />
+            <span>Hint ({MAX_HINTS - hintsUsed} left)</span>
           </button>
 
           <button
-            onClick={handleReset}
-            className="p-1.5 rounded-lg bg-parsi-indigo-deep hover:bg-parsi-indigo-light text-parsi-ivory/70 hover:text-white border border-parsi-indigo-light transition-colors"
-            title="Reset to starting word"
+            type="button"
+            onClick={handleNewRound}
+            className="px-3 py-1.5 rounded-lg bg-heritage-orange hover:bg-heritage-orange-hover text-heritage-charcoal font-display font-medium text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+          >
+            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>New Puzzle</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetRound}
+            aria-label="Restart current puzzle"
+            className="p-2 rounded-lg bg-heritage-overlay hover:bg-heritage-charcoal text-heritage-beige/80 hover:text-heritage-gold border border-heritage-gold/30 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Hint Alert if opened */}
-      {showHint && activePuzzle.hint && (
-        <div className="p-4 rounded-xl bg-parsi-beige/70 border border-parsi-gold/50 flex items-start gap-3 text-xs text-parsi-indigo">
-          <Lightbulb className="w-4 h-4 text-parsi-orange shrink-0 mt-0.5" />
-          <div>
-            <strong className="font-serif text-sm block text-parsi-orange">Curator Hint:</strong>
-            <p className="mt-0.5 font-sans leading-relaxed">{activePuzzle.hint}</p>
-            <p className="text-[11px] text-parsi-indigo/60 mt-1">
-              Minimum expected steps: {activePuzzle.min_steps || 4}
-            </p>
+      {/* Single-Word Hint Display */}
+      {hintWord && (
+        <div
+          role="status"
+          className="p-4 rounded-xl bg-heritage-beige-dark border border-heritage-gold flex items-center justify-between gap-3 text-sm text-heritage-charcoal"
+        >
+          <div className="flex items-center gap-2.5">
+            <Lightbulb className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+            <span>
+              Next suggested step from <strong>{currentWord}</strong>: <strong className="font-mono text-base text-heritage-red">{hintWord}</strong>
+            </span>
           </div>
+          <span className="font-display text-xs uppercase tracking-wider text-heritage-charcoal/70">
+            1 word revealed
+          </span>
         </div>
       )}
 
-      {/* Main Play Area */}
-      <div className="p-6 sm:p-10 rounded-3xl bg-parsi-ivory border-2 border-parsi-beige-dark/50 shadow-warm-lg space-y-8">
-        
-        {/* Current State / Ladder History */}
+      {/* Main Play Surface */}
+      <div className="p-6 sm:p-10 rounded-3xl bg-heritage-beige-dark/45 border-2 border-heritage-gold/45 shadow-warm-lg space-y-8">
         <div className="space-y-3">
-          <span className="text-xs uppercase tracking-widest text-parsi-indigo/60 font-semibold block text-center">
-            Word Journey ({history.length - 1} {history.length - 1 === 1 ? 'step' : 'steps'} taken)
-          </span>
+          <div className="flex items-center justify-center gap-4">
+            <span className="font-display text-xs uppercase tracking-widest text-heritage-charcoal/75">
+              Chain Progress ({history.length - 1} {history.length - 1 === 1 ? 'step' : 'steps'})
+            </span>
+            {history.length > 1 && !isWon && (
+              <button
+                type="button"
+                onClick={handleStepBack}
+                className="inline-flex items-center gap-1 text-xs font-display uppercase tracking-wider text-heritage-red hover:text-heritage-red-dark"
+              >
+                <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Undo Last Step</span>
+              </button>
+            )}
+          </div>
 
-          <div className="flex flex-col items-center space-y-3">
+          <div className="flex flex-col items-center space-y-2.5">
             {history.map((word, stepIdx) => {
               const isStart = stepIdx === 0;
               const isCurrent = stepIdx === history.length - 1;
-              const isFire = word === targetWord;
-              const stepLocked = getLockedIndices(word);
+              const isSolvedWord = word === targetWord;
 
               return (
-                <div key={stepIdx} className="flex flex-col items-center">
+                <div key={`${word}-${stepIdx}`} className="flex flex-col items-center">
                   <div
-                    className={`flex items-center gap-2 p-2 sm:p-3 rounded-2xl border transition-all ${
-                      isFire
-                        ? 'bg-parsi-orange/20 border-2 border-parsi-orange shadow-md'
+                    className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-2xl border transition-colors ${
+                      isSolvedWord
+                        ? 'bg-heritage-red/15 border-2 border-heritage-red'
                         : isCurrent
-                        ? 'bg-parsi-indigo text-white border-2 border-parsi-gold shadow-md'
-                        : 'bg-parsi-beige/40 text-parsi-indigo border-parsi-beige-dark/40'
+                        ? 'bg-heritage-charcoal text-heritage-beige border-2 border-heritage-gold'
+                        : 'bg-heritage-beige border border-heritage-gold/40'
                     }`}
                   >
-                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded text-parsi-indigo/60">
-                      {isStart ? 'START' : isFire ? 'TARGET' : `STEP ${stepIdx}`}
+                    <span
+                      className={`font-display text-[11px] uppercase tracking-wider w-14 text-center ${
+                        isCurrent && !isSolvedWord ? 'text-heritage-gold' : 'text-heritage-charcoal/70'
+                      }`}
+                    >
+                      {isStart ? 'Start' : isSolvedWord ? 'Goal' : `Step ${stepIdx}`}
                     </span>
 
                     <div className="flex gap-2">
                       {word.split('').map((char, charIdx) => {
-                        const isCharLocked = stepLocked.includes(charIdx);
+                        const matchesTarget = char === targetWord[charIdx];
                         return (
                           <div
                             key={charIdx}
-                            className={`w-11 h-12 sm:w-14 sm:h-14 rounded-xl flex flex-col items-center justify-center font-mono text-xl sm:text-2xl font-bold transition-all relative ${
-                              isFire
-                                ? 'bg-parsi-orange text-white'
-                                : isCharLocked
-                                ? 'bg-emerald-600 text-white shadow-sm'
+                            className={`w-11 h-12 sm:w-13 sm:h-14 rounded-xl flex items-center justify-center font-mono text-xl sm:text-2xl font-bold ${
+                              isSolvedWord
+                                ? 'bg-heritage-red text-heritage-beige'
+                                : matchesTarget && !isStart
+                                ? 'bg-heritage-gold text-heritage-charcoal'
                                 : isCurrent
-                                ? 'bg-parsi-indigo-light text-parsi-gold'
-                                : 'bg-parsi-ivory text-parsi-indigo border border-parsi-beige-dark/50'
+                                ? 'bg-heritage-overlay text-heritage-gold border border-heritage-gold/40'
+                                : 'bg-heritage-beige-dark text-heritage-charcoal'
                             }`}
                           >
-                            <span>{char}</span>
-                            {isCharLocked && (
-                              <span className="text-[9px] uppercase tracking-tighter text-emerald-200 -mt-1 font-sans">
-                                locked
-                              </span>
-                            )}
+                            {char}
                           </div>
                         );
                       })}
                     </div>
                   </div>
-
                   {stepIdx < history.length - 1 && (
-                    <div className="w-0.5 h-4 bg-parsi-gold/40 my-1" />
+                    <div className="w-0.5 h-3 bg-heritage-gold/60 my-0.5" />
                   )}
                 </div>
               );
@@ -206,22 +336,16 @@ export default function WordLadderGame({ puzzle }: WordLadderGameProps) {
           </div>
         </div>
 
-        {/* Input Form (if not yet won) */}
+        {/* Input Form or Victory Card */}
         {!isWon ? (
           <form onSubmit={handleGuessSubmit} className="space-y-4 max-w-md mx-auto">
             <div className="space-y-2 text-center">
               <label
                 htmlFor="word-guess"
-                className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block"
+                className="font-display text-xs uppercase tracking-wider text-heritage-charcoal block"
               >
-                Enter next 4-letter word (change 1 letter from &ldquo;{currentWord}&rdquo;)
+                Enter next four-letter word (change 1 letter from {currentWord})
               </label>
-
-              {currentLocked.length > 0 && (
-                <p className="text-xs text-emerald-700 bg-emerald-50 py-1 px-3 rounded-full border border-emerald-200 inline-block font-sans">
-                  🔒 Locked letters ({currentLocked.map((i) => `"${targetWord[i]}" in pos ${i + 1}`).join(', ')}) cannot be altered!
-                </p>
-              )}
 
               <div className="flex gap-2 justify-center">
                 <input
@@ -230,146 +354,119 @@ export default function WordLadderGame({ puzzle }: WordLadderGameProps) {
                   maxLength={4}
                   value={inputWord}
                   onChange={(e) => {
-                    setInputWord(e.target.value.toUpperCase());
+                    setInputWord(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''));
                     setErrorMsg(null);
                   }}
-                  placeholder="e.g. CORE"
-                  className="w-44 text-center font-mono text-2xl tracking-widest font-bold py-2.5 px-4 rounded-xl bg-parsi-ivory border-2 border-parsi-indigo/40 focus:border-parsi-gold focus:outline-none shadow-inner"
-                  autoFocus
+                  placeholder="WORD"
+                  className="w-40 text-center font-mono text-2xl tracking-widest font-bold py-2.5 px-4 rounded-xl bg-heritage-beige border-2 border-heritage-charcoal/40 focus:border-heritage-orange focus:outline-none text-heritage-charcoal"
+                  autoComplete="off"
                 />
                 <button
                   type="submit"
-                  disabled={inputWord.length !== 4}
-                  className="px-6 py-2.5 rounded-xl bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory font-semibold text-xs uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                  disabled={inputWord.length !== 4 || submitting}
+                  className="px-6 py-2.5 rounded-xl bg-heritage-red hover:bg-heritage-red-dark text-heritage-beige font-display text-xs uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Submit
+                  {submitting ? 'Checking...' : 'Submit'}
                 </button>
               </div>
             </div>
 
-            {/* Error Message */}
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-center gap-2 animate-shake">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-heritage-red/10 border border-heritage-red text-heritage-red text-xs flex items-center justify-center gap-2 font-medium"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{errorMsg}</span>
               </div>
             )}
           </form>
         ) : (
-          /* Victory Banner */
-          <div className="p-8 rounded-3xl bg-gradient-to-br from-parsi-indigo-deep to-parsi-indigo text-parsi-ivory border-2 border-parsi-gold text-center space-y-5 animate-fadeIn">
-            <div className="w-16 h-16 rounded-full bg-parsi-orange text-white mx-auto flex items-center justify-center shadow-gold-glow">
-              <Trophy className="w-8 h-8 text-parsi-gold" />
+          <div className="p-7 sm:p-9 rounded-3xl bg-heritage-charcoal text-heritage-beige border-2 border-heritage-gold text-center space-y-5">
+            <div className="w-14 h-14 rounded-full bg-heritage-orange text-heritage-charcoal mx-auto flex items-center justify-center">
+              <Trophy className="w-7 h-7" aria-hidden="true" />
             </div>
-
             <div className="space-y-1">
-              <span className="text-xs uppercase tracking-widest text-parsi-gold font-semibold">
-                Puzzle Solved!
+              <span className="font-display text-xs uppercase tracking-widest text-heritage-gold">
+                Round Complete
               </span>
-              <h3 className="font-serif text-3xl sm:text-4xl font-bold text-white">
-                You Reached The Sacred Fire!
+              <h3 className="font-serif text-3xl sm:text-4xl font-medium text-heritage-beige">
+                You Reached FIRE
               </h3>
-              <p className="text-sm text-parsi-ivory/80 font-sans">
-                Completed in {history.length - 1} steps (Target par: {activePuzzle.min_steps || 5} steps).
+              <p className="text-sm text-heritage-beige/85 font-sans">
+                Solved in {history.length - 1} steps (shortest path par: {puzzle.min_steps} steps).
               </p>
             </div>
-
-            <div className="p-4 rounded-2xl bg-parsi-indigo/80 border border-parsi-gold/30 text-xs text-parsi-gold-light max-w-lg mx-auto text-left space-y-1.5 font-sans leading-relaxed">
-              <strong className="text-parsi-gold block font-serif text-sm">Cultural Meaning of Fire (Atash):</strong>
-              <p>
-                In Zoroastrianism, Fire is the living emblem of divine truth (Asha) and righteous purity. By climbing through each word ladder, you symbolically journeyed toward the light that illuminates good thoughts, good words, and good deeds.
-              </p>
+            <div className="p-4 rounded-2xl bg-heritage-overlay border border-heritage-gold/30 text-xs text-heritage-beige/85 max-w-lg mx-auto text-left leading-relaxed font-sans">
+              <strong className="text-heritage-gold font-display uppercase tracking-wider block mb-1">
+                Symbolism of Atash (Fire)
+              </strong>
+              In Zoroastrian tradition, consecrated fire symbolises divine truth (Asha), clarity of conscience, and inner spiritual warmth.
             </div>
-
-            <div className="pt-2 flex justify-center gap-3">
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
-                onClick={handleReset}
-                className="px-5 py-2.5 rounded-full bg-parsi-gold text-parsi-indigo font-semibold text-xs uppercase tracking-wider hover:bg-parsi-gold-light transition-colors"
+                type="button"
+                onClick={handleNewRound}
+                className="px-6 py-2.5 rounded-full bg-heritage-orange hover:bg-heritage-orange-hover text-heritage-charcoal font-display font-medium text-xs uppercase tracking-wider transition-colors"
               >
-                Play Again
+                Play Another Puzzle
               </button>
               <button
-                onClick={() => {
-                  if (navigator.share) {
-                    navigator.share({
-                      title: 'The Last Words - Word Ladder',
-                      text: `I reached FIRE in ${history.length - 1} steps on The Last Words daily puzzle! Can you solve it?`,
-                      url: window.location.href,
-                    });
-                  } else {
-                    navigator.clipboard.writeText(
-                      `I reached FIRE in ${history.length - 1} steps on The Last Words daily puzzle! Check it out at ${window.location.href}`
-                    );
-                    alert('Result copied to clipboard!');
-                  }
-                }}
-                className="px-5 py-2.5 rounded-full bg-parsi-orange text-parsi-ivory font-semibold text-xs uppercase tracking-wider hover:bg-parsi-orange-hover transition-colors"
+                type="button"
+                onClick={handleResetRound}
+                className="px-5 py-2.5 rounded-full bg-heritage-overlay hover:bg-heritage-charcoal text-heritage-gold border border-heritage-gold/40 font-display text-xs uppercase tracking-wider transition-colors"
               >
-                Share Result
+                Replay This Word
               </button>
             </div>
           </div>
         )}
-
       </div>
 
       {/* Rules Modal */}
       {showRules && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-parsi-ivory border-2 border-parsi-gold rounded-3xl p-6 sm:p-8 text-parsi-indigo shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-parsi-beige pb-3">
-              <h3 className="font-serif text-2xl font-bold text-parsi-indigo flex items-center gap-2">
-                <Flame className="w-5 h-5 text-parsi-orange" />
-                <span>Word Game Rules</span>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="game-rules-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-heritage-charcoal/85 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-lg bg-heritage-beige border-2 border-heritage-gold rounded-3xl p-6 sm:p-8 text-heritage-charcoal shadow-warm-lg space-y-5">
+            <div className="flex items-center justify-between border-b border-heritage-beige-dark pb-3">
+              <h3 id="game-rules-title" className="font-serif text-2xl font-medium text-heritage-charcoal">
+                Word Ladder Rules
               </h3>
               <button
+                type="button"
                 onClick={() => setShowRules(false)}
-                className="text-xs font-semibold uppercase text-parsi-indigo/60 hover:text-parsi-indigo px-2 py-1 rounded"
+                className="font-display text-xs uppercase tracking-wider text-heritage-charcoal/70 hover:text-heritage-red px-2 py-1"
               >
                 Close
               </button>
             </div>
-
-            <div className="space-y-4 text-sm text-parsi-indigo/80 font-sans leading-relaxed">
+            <div className="space-y-3 text-sm text-heritage-charcoal/85 font-sans leading-relaxed">
               <p>
-                <strong>The Objective:</strong> Starting from today&apos;s 4-letter word (e.g. <em>{startWord}</em>), navigate step-by-step until you reach the target word: <strong>FIRE</strong>.
+                Transform the starting four-letter word into <strong>FIRE</strong> one step at a time.
               </p>
-
-              <div className="space-y-2">
-                <div className="flex items-start gap-2.5">
-                  <span className="font-bold text-parsi-orange">1.</span>
-                  <p>Each attempt must be a <strong>valid 4-letter English word</strong>.</p>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="font-bold text-parsi-orange">2.</span>
-                  <p>You must change <strong>exactly one letter</strong> from the current word.</p>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="font-bold text-parsi-orange">3.</span>
-                  <p>
-                    <strong>The Sacred Lock Rule:</strong> If a letter in your word is already in the correct position matching <strong>FIRE</strong> (e.g., &apos;R&apos; in 3rd position, or &apos;E&apos; in 4th position), it becomes <strong>locked</strong>! You cannot change locked letters in any subsequent guess.
-                  </p>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="font-bold text-parsi-orange">4.</span>
-                  <p>Try to reach FIRE in the minimum number of steps to achieve a master score!</p>
-                </div>
-              </div>
+              <ol className="list-decimal list-inside space-y-2">
+                <li>Each guess must be a valid common four-letter English word.</li>
+                <li>Change <strong>exactly one letter</strong> from your previous word.</li>
+                <li>Multiple paths exist; if you take a wrong turn, use <strong>Undo Last Step</strong> or change any letter to find another route.</li>
+                <li>You have up to <strong>3 hints per round</strong>; each hint reveals only the next single word toward FIRE.</li>
+              </ol>
             </div>
-
             <div className="pt-2 text-center">
               <button
+                type="button"
                 onClick={() => setShowRules(false)}
-                className="px-6 py-2.5 rounded-full bg-parsi-indigo text-parsi-gold font-semibold text-xs uppercase tracking-wider hover:bg-parsi-indigo-light"
+                className="px-6 py-2.5 rounded-full bg-heritage-red text-heritage-beige hover:bg-heritage-red-dark font-display text-xs uppercase tracking-wider transition-colors"
               >
-                Ready to Play
+                Back to Game
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }
-

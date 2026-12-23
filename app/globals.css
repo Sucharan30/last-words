@@ -3,65 +3,71 @@
 @tailwind utilities;
 
 :root {
-  --color-indigo: #25234A;
-  --color-orange: #C66B35;
-  --color-gold: #D8AA55;
-  --color-ivory: #F8F5ED;
-  --color-beige: #EDE5D7;
+  --color-beige: #F5E9D7;
+  --color-beige-dark: #E8D5B5;
+  --color-flame-orange: #E8731A;
+  --color-deep-red: #A62B1F;
+  --color-gold: #C9A227;
+  --color-dark-grey: #1E1E1E;
+  --color-dark-overlay: #2A2A2A;
+  --font-garamond: "EB Garamond", Georgia, serif;
+  --font-oswald: "Oswald", "Arial Narrow", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background-color: #F8F5ED;
-    color: #25234A;
+    font-family: var(--font-body);
+    background-color: #F5E9D7;
+    color: #1E1E1E;
   }
 
   body {
-    background-color: #F8F5ED;
-    color: #25234A;
+    background-color: #F5E9D7;
+    color: #1E1E1E;
     min-height: 100vh;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-serif), 'Playfair Display', Georgia, serif;
-    letter-spacing: -0.015em;
+  h1, h2, h3 {
+    font-family: var(--font-garamond);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  h4, h5, h6 {
+    font-family: var(--font-oswald);
+    font-weight: 400;
+    letter-spacing: 0.04em;
   }
 }
 
-/* Custom editorial styling */
+/* Editorial quote styling */
 .editorial-quote {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-garamond);
   font-style: italic;
   position: relative;
 }
 
 .editorial-quote::before {
-  content: '“';
+  content: "\201C";
   position: absolute;
-  top: -20px;
-  left: -25px;
-  font-size: 5rem;
-  color: #D8AA55;
-  opacity: 0.25;
+  top: -16px;
+  left: -20px;
+  font-size: 4.5rem;
+  color: #C9A227;
+  opacity: 0.35;
   line-height: 1;
 }
 
-/* Subtle gold border glow */
-.gold-border-glow {
-  box-shadow: 0 0 15px rgba(216, 170, 85, 0.2);
-  border-color: #D8AA55;
-}
-
-/* Parchment subtle texture feel */
+/* Subtle heritage texture */
 .bg-parchment {
-  background-color: #F8F5ED;
-  background-image: radial-gradient(#EDE5D7 0.75px, transparent 0.75px);
-  background-size: 16px 16px;
+  background-color: #F5E9D7;
+  background-image: radial-gradient(#E8D5B5 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
 }
 
 /* Custom scrollbar */
@@ -69,26 +75,46 @@
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #EDE5D7;
+  background: #E8D5B5;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C66B35;
+  background: #A62B1F;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #25234A;
+  background: #1E1E1E;
 }
 
-/* Glass effect */
+/* Glass navigation & dark overlays */
 .glass-nav {
-  background: rgba(248, 245, 237, 0.92);
+  background: rgba(245, 233, 215, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 .glass-dark {
-  background: rgba(37, 35, 74, 0.95);
+  background: rgba(42, 42, 42, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
+/* Accessible focus ring */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid #E8731A;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,263 +1,335 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { sampleStories } from '@/lib/data/storiesData';
+import { LoadingState, ErrorState } from '@/components/ui/StateDisplay';
 import { Story } from '@/types';
-import { Plus, Check, X, Edit, Trash2, ExternalLink, MapPin, Sparkles } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Upload, Star, Archive } from 'lucide-react';
 
 export default function AdminStoriesPage() {
-  const [stories, setStories] = useState<Story[]>(sampleStories);
+  const [stories, setStories] = useState<Story[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newContributor, setNewContributor] = useState('');
-  const [newLocation, setNewLocation] = useState('');
-  const [newContent, setNewContent] = useState('');
-  const [newTradition, setNewTradition] = useState('sacred-fire');
 
-  const togglePublish = (id: string) => {
-    setStories((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, published: !s.published } : s))
-    );
-  };
+  const [title, setTitle] = useState('');
+  const [contributorName, setContributorName] = useState('');
+  const [contributorAge, setContributorAge] = useState('');
+  const [contributorLocation, setContributorLocation] = useState('');
+  const [traditionSlug, setTraditionSlug] = useState('');
+  const [content, setContent] = useState('');
+  const [featuredImage, setFeaturedImage] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this story?')) {
-      setStories((prev) => prev.filter((s) => s.id !== id));
+  const loadStories = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/stories', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load stories.');
+      setStories(data.stories || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to load stories.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleAddStory = (e: React.FormEvent) => {
+  useEffect(() => {
+    loadStories();
+  }, []);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'stories');
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Image upload failed.');
+        return;
+      }
+      setFeaturedImage(data.publicUrl);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleCreateStory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newContent.trim()) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/admin/stories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          contributor_name: contributorName || 'Community Member',
+          contributor_age: contributorAge || null,
+          contributor_location: contributorLocation || null,
+          tradition_slug: traditionSlug || null,
+          featured_image: featuredImage || null,
+          content,
+          published: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Unable to create story.');
+        return;
+      }
+      setModalOpen(false);
+      setTitle('');
+      setContributorName('');
+      setContributorAge('');
+      setContributorLocation('');
+      setTraditionSlug('');
+      setContent('');
+      setFeaturedImage('');
+      await loadStories();
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    const slug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-    const newStory: Story = {
-      id: 's-' + Date.now(),
-      title: newTitle,
-      slug,
-      short_description: newContent.slice(0, 160) + '...',
-      content: newContent,
-      contributor_name: newContributor || 'Elder Contributor',
-      contributor_location: newLocation || 'Mumbai, India',
-      tradition_slug: newTradition,
-      featured_image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=1200&q=80',
-      published: true,
-      featured: false,
-      created_at: new Date().toISOString(),
-    };
+  const patchStory = async (id: string, updates: Record<string, unknown>) => {
+    const res = await fetch('/api/admin/stories', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, ...updates }),
+    });
+    if (res.ok) {
+      await loadStories();
+    }
+  };
 
-    setStories([newStory, ...stories]);
-    setModalOpen(false);
-    setNewTitle('');
-    setNewContributor('');
-    setNewLocation('');
-    setNewContent('');
+  const deleteStory = async (id: string) => {
+    if (!confirm('Delete this story record permanently?')) return;
+    const res = await fetch(`/api/admin/stories?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) {
+      await loadStories();
+    }
   };
 
   return (
     <AdminLayout
       title="Manage Community Stories"
-      subtitle="Edit existing oral history memoirs, toggle publication status, or add newly verified recordings."
+      subtitle="Add verified oral histories, upload story photographs, toggle featured status, publish, or archive."
     >
-      <div className="space-y-6">
-        
-        {/* Action Bar */}
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 shadow-sm">
-          <span className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/70">
-            Total Stories: {stories.length}
-          </span>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 shadow-sm transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add New Story</span>
-          </button>
-        </div>
-
-        {/* Stories Table/List */}
-        <div className="space-y-4">
-          {stories.map((story) => (
-            <div
-              key={story.id}
-              className="p-6 rounded-2xl bg-parsi-ivory border border-parsi-beige-dark/50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6"
+      {loading ? (
+        <LoadingState message="Loading stories..." />
+      ) : error ? (
+        <ErrorState message={error} onRetry={loadStories} />
+      ) : (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-heritage-beige-dark/55 border border-heritage-gold/40">
+            <span className="font-display text-xs uppercase tracking-wider text-heritage-charcoal/80">
+              Total Stories: {stories.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-heritage-red hover:bg-heritage-red-dark text-heritage-beige font-display text-xs uppercase tracking-wider flex items-center gap-1.5"
             >
-              <div className="flex items-start gap-4 flex-1">
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-parsi-beige shrink-0 border border-parsi-gold/30">
-                  <img src={story.featured_image} alt="" className="w-full h-full object-cover" />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-serif text-lg font-bold text-parsi-indigo">
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Add Story</span>
+            </button>
+          </div>
+
+          {stories.length > 0 ? (
+            <div className="space-y-4">
+              {stories.map((story) => (
+                <div
+                  key={story.id}
+                  className="p-6 rounded-2xl bg-heritage-beige-dark/45 border border-heritage-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-5"
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-[11px] uppercase px-2.5 py-0.5 rounded-full bg-heritage-charcoal text-heritage-gold">
+                        {story.archived ? 'Archived' : story.published ? 'Published' : 'Draft'}
+                      </span>
+                      {story.featured && (
+                        <span className="font-display text-[11px] uppercase px-2.5 py-0.5 rounded-full bg-heritage-orange text-heritage-charcoal">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif text-2xl font-medium text-heritage-charcoal">
                       {story.title}
                     </h3>
-                    <span
-                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full ${
-                        story.published
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
+                    <p className="text-xs text-heritage-charcoal/75 font-sans">
+                      {story.contributor_name}
+                      {story.contributor_location ? ` | ${story.contributor_location}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => patchStory(story.id, { featured: !story.featured })}
+                      className="px-3 py-1.5 rounded-lg bg-heritage-beige border border-heritage-gold/45 text-heritage-charcoal font-display text-xs uppercase flex items-center gap-1"
                     >
-                      {story.published ? 'Published' : 'Draft'}
-                    </span>
+                      <Star className="w-3.5 h-3.5 text-heritage-orange" aria-hidden="true" />
+                      <span>{story.featured ? 'Unfeature' : 'Feature'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => patchStory(story.id, { published: !story.published })}
+                      className="px-3 py-1.5 rounded-lg bg-heritage-charcoal text-heritage-gold font-display text-xs uppercase"
+                    >
+                      {story.published ? 'Unpublish' : 'Publish'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => patchStory(story.id, { archived: !story.archived })}
+                      className="px-3 py-1.5 rounded-lg bg-heritage-beige-dark text-heritage-charcoal font-display text-xs uppercase flex items-center gap-1"
+                    >
+                      <Archive className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{story.archived ? 'Restore' : 'Archive'}</span>
+                    </button>
+
+                    {story.published && !story.archived && (
+                      <a
+                        href={`/stories/${story.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-2 rounded-lg bg-heritage-beige border border-heritage-gold/40 text-heritage-charcoal"
+                        aria-label={`View ${story.title}`}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => deleteStory(story.id)}
+                      className="p-2 rounded-lg bg-heritage-red/15 text-heritage-red"
+                      aria-label={`Delete ${story.title}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <p className="text-xs text-parsi-indigo/70">
-                    By <strong>{story.contributor_name}</strong> {story.contributor_location && `• ${story.contributor_location}`}
-                  </p>
-                  <p className="text-xs text-parsi-indigo/80 line-clamp-1 italic font-serif">
-                    &ldquo;{story.short_description}&rdquo;
-                  </p>
                 </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => togglePublish(story.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                    story.published
-                      ? 'bg-amber-100 hover:bg-amber-200 text-amber-800'
-                      : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'
-                  }`}
-                >
-                  {story.published ? 'Unpublish' : 'Publish'}
-                </button>
-
-                <a
-                  href={`/stories/${story.slug}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-2 rounded-lg bg-parsi-beige hover:bg-parsi-beige-dark text-parsi-indigo transition-colors"
-                  title="View on public site"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-
-                <button
-                  onClick={() => handleDelete(story.id)}
-                  className="p-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition-colors"
-                  title="Delete story"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          ) : (
+            <div className="p-10 text-center rounded-2xl bg-heritage-beige-dark/40 border border-heritage-gold/35 text-sm text-heritage-charcoal/80">
+              No community stories in the database yet. Approve a visitor submission or click &ldquo;Add Story&rdquo; to publish an authentic consented oral history.
+            </div>
+          )}
 
-        {/* Add Story Modal */}
-        {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-            <div className="relative w-full max-w-xl bg-parsi-ivory border-2 border-parsi-gold rounded-3xl p-6 sm:p-8 text-parsi-indigo shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-parsi-beige pb-3">
-                <h3 className="font-serif text-2xl font-bold text-parsi-indigo">
-                  Add New Community Story
-                </h3>
-                <button
-                  onClick={() => setModalOpen(false)}
-                  className="text-xs uppercase font-semibold text-parsi-indigo/60 hover:text-parsi-indigo"
-                >
-                  Cancel
-                </button>
-              </div>
-
-              <form onSubmit={handleAddStory} className="space-y-4">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                    Story Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Memory of Navroz in Dadar"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    className="w-full px-4 py-2 rounded-xl bg-parsi-ivory-light border border-parsi-indigo/30 focus:border-parsi-gold focus:outline-none text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                      Contributor Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Cyrus Mistry"
-                      value={newContributor}
-                      onChange={(e) => setNewContributor(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl bg-parsi-ivory-light border border-parsi-indigo/30 focus:border-parsi-gold focus:outline-none text-sm"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                      Location
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Mumbai, India"
-                      value={newLocation}
-                      onChange={(e) => setNewLocation(e.target.value)}
-                      className="w-full px-4 py-2 rounded-xl bg-parsi-ivory-light border border-parsi-indigo/30 focus:border-parsi-gold focus:outline-none text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                    Linked Tradition
-                  </label>
-                  <select
-                    value={newTradition}
-                    onChange={(e) => setNewTradition(e.target.value)}
-                    className="w-full px-4 py-2 rounded-xl bg-parsi-ivory-light border border-parsi-indigo/30 focus:border-parsi-gold focus:outline-none text-sm"
-                  >
-                    <option value="sacred-fire">Atash (The Sacred Fire)</option>
-                    <option value="navjote">Navjote Ceremony</option>
-                    <option value="navroz">Jamshedi Navroz</option>
-                    <option value="lagan">Lagan (Parsi Weddings)</option>
-                    <option value="culinary-heritage">Parsi Culinary Traditions</option>
-                    <option value="gahambars">Gahambars</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-parsi-indigo/80 block">
-                    Full Story Text
-                  </label>
-                  <textarea
-                    rows={5}
-                    required
-                    placeholder="Enter the full oral narrative..."
-                    value={newContent}
-                    onChange={(e) => setNewContent(e.target.value)}
-                    className="w-full px-4 py-2 rounded-xl bg-parsi-ivory-light border border-parsi-indigo/30 focus:border-parsi-gold focus:outline-none text-sm font-sans"
-                  />
-                </div>
-
-                <div className="pt-2 flex justify-end gap-3">
+          {modalOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-heritage-charcoal/85 backdrop-blur-sm"
+            >
+              <div className="relative w-full max-w-xl bg-heritage-beige border-2 border-heritage-gold rounded-3xl p-6 sm:p-8 text-heritage-charcoal shadow-warm-lg space-y-4 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-heritage-beige-dark pb-3">
+                  <h3 className="font-serif text-2xl font-medium">Add Community Story</h3>
                   <button
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-parsi-beige text-parsi-indigo text-xs font-semibold uppercase tracking-wider"
+                    className="font-display text-xs uppercase text-heritage-charcoal/70"
                   >
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    className="px-6 py-2 rounded-xl bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory text-xs font-semibold uppercase tracking-wider shadow-sm"
-                  >
-                    Save & Publish Story
-                  </button>
                 </div>
-              </form>
-            </div>
-          </div>
-        )}
 
-      </div>
+                <form onSubmit={handleCreateStory} className="space-y-4">
+                  <div>
+                    <label className="font-display text-xs uppercase block mb-1">Title</label>
+                    <input
+                      type="text"
+                      required
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-display text-xs uppercase block mb-1">Contributor</label>
+                      <input
+                        type="text"
+                        value={contributorName}
+                        onChange={(e) => setContributorName(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-display text-xs uppercase block mb-1">Age (Optional)</label>
+                      <input
+                        type="text"
+                        value={contributorAge}
+                        onChange={(e) => setContributorAge(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-display text-xs uppercase block mb-1">Location</label>
+                      <input
+                        type="text"
+                        value={contributorLocation}
+                        onChange={(e) => setContributorLocation(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-display text-xs uppercase block mb-1">Story Photograph</label>
+                    <div className="flex items-center gap-3">
+                      <label className="px-3 py-2 rounded-xl bg-heritage-charcoal text-heritage-gold font-display text-xs uppercase cursor-pointer flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{uploadingImage ? 'Uploading...' : 'Upload Photo'}</span>
+                        <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                      </label>
+                      {featuredImage && <span className="text-xs text-heritage-red">Photo uploaded</span>}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-display text-xs uppercase block mb-1">Story Content</label>
+                    <textarea
+                      rows={5}
+                      required
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-heritage-beige border border-heritage-charcoal/30 text-sm"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalOpen(false)}
+                      className="px-4 py-2 rounded-xl bg-heritage-beige-dark font-display text-xs uppercase"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="px-5 py-2 rounded-xl bg-heritage-red text-heritage-beige font-display text-xs uppercase"
+                    >
+                      {saving ? 'Saving...' : 'Save and Publish'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </AdminLayout>
   );
 }
-

@@ -1,188 +1,177 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
-import { Compass, Ship, MapPin, Anchor, Landmark, Award, ArrowRight, Info, BookOpen } from 'lucide-react';
+import { Landmark, Award, Compass, Ship, Info, ArrowRight } from 'lucide-react';
+import PageHeader from '@/components/ui/PageHeader';
 import InteractiveMigrationMap from '@/components/journey/InteractiveMigrationMap';
+
+export const metadata = {
+  title: 'The Parsi Journey | Persia to Gujarat | The Last Words',
+  description:
+    'Explore the migration from ancient Persia to Gujarat, the Qissa-i Sanjan, archaeological excavations at Sanjan, Gujarati cultural influences, and modern Parsi identity.',
+};
 
 export default function ParsiJourneyPage() {
   return (
-    <div className="bg-parsi-ivory text-parsi-indigo min-h-screen">
-      
-      {/* Editorial Header */}
-      <section className="bg-parsi-indigo-deep text-parsi-ivory py-20 lg:py-28 relative overflow-hidden">
-        <div className="absolute inset-0 bg-cover bg-center opacity-15 mix-blend-luminosity pointer-events-none"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=2000&q=80')`,
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-parsi-indigo-deep via-parsi-indigo-deep/90 to-transparent" />
+    <div className="bg-heritage-beige text-heritage-charcoal min-h-screen">
+      <PageHeader
+        tagline="Historical Migration and Integration"
+        title="The Parsi Journey"
+        subtitle="From Persia Across the Arabian Sea to Gujarat"
+        description="Tracing how Zoroastrian refugees safeguarded an ancient Iranian tradition on the western coast of India, blending with Gujarati culture while preserving their sacred heritage."
+        backHref="/"
+        backLabel="Back to Homepage"
+      />
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-parsi-indigo border border-parsi-gold/40 text-parsi-gold text-xs font-semibold uppercase tracking-widest">
-            <Compass className="w-3.5 h-3.5 text-parsi-orange" />
-            <span>Historical Migration & Assimilation</span>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 space-y-20">
+        {/* Historiographical Distinction */}
+        <section className="p-8 rounded-3xl bg-heritage-beige-dark/65 border border-heritage-gold/50 space-y-4">
+          <div className="flex items-center gap-2 text-heritage-red font-display text-xs uppercase tracking-widest">
+            <Info className="w-4 h-4" aria-hidden="true" />
+            <span>Historical Evidence vs Traditional Accounts</span>
           </div>
-
-          <h1 className="font-serif text-4xl sm:text-6xl font-bold tracking-tight text-parsi-ivory leading-tight">
-            The Parsi Journey
-          </h1>
-
-          <p className="font-serif italic text-xl sm:text-2xl text-parsi-gold-light max-w-2xl mx-auto">
-            From the Ancient Plateau of Persia to the Shores of Sanjan
-          </p>
-
-          <p className="text-base sm:text-lg text-parsi-ivory/80 max-w-3xl mx-auto leading-relaxed font-sans">
-            How a courageous maritime exodus gave birth to a resilient community that enriched India while preserving an unbroken three-thousand-year spiritual lineage.
-          </p>
-        </div>
-      </section>
-
-      {/* Main Container */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 space-y-20">
-
-        {/* Section 1: History vs Tradition (Important Requirement!) */}
-        <section className="p-8 rounded-3xl bg-parsi-beige/60 border border-parsi-gold/40 space-y-4">
-          <div className="flex items-center gap-2 text-parsi-orange font-semibold text-xs uppercase tracking-widest">
-            <Info className="w-4 h-4" />
-            <span>Historiographical Note: Evidence vs Traditional Lore</span>
-          </div>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-parsi-indigo">
-            The Qissa-i Sanjan and Historical Archaeology
+          <h2 className="font-serif text-2xl sm:text-3xl font-medium text-heritage-charcoal">
+            The Qissa-i Sanjan and Archaeological Research
           </h2>
-          <div className="text-sm sm:text-base text-parsi-indigo/80 leading-relaxed space-y-3 font-sans">
+          <div className="text-sm sm:text-base text-heritage-charcoal/85 leading-relaxed space-y-3 font-sans">
             <p>
-              Much of what is traditionally celebrated regarding the migration is recorded in the <strong>Qissa-i Sanjan</strong> (The Story of Sanjan), an epic Persian verse poem composed in 1599 CE by the Parsi priest <strong>Bahman Kaikobad</strong> in Navsari—several centuries after the events occurred.
+              The traditional account of the migration is preserved in the <strong>Qissa-i Sanjan</strong> (&ldquo;Story of Sanjan&rdquo;), composed in Persian verse around 1599 CE by the priest Bahman Kaikobad in Navsari, several centuries after the events it recounts. Scholars therefore debate the precise arrival year (often cited as c. 716 CE, 785 CE, or 936 CE).
             </p>
             <p>
-              While modern historians and archaeologists have uncovered Parsi burial towers (Dakhmas), coin hoards, and glazed Persian ceramic fragments in Sanjan that confirm 8th-to-10th-century maritime trade between the Persian Gulf and Gujarat, scholars distinguish between the poetic symbolism of the <em>Qissa</em> and verified archaeological datings. Both narrative tradition and physical history speak with reverence of this peaceful integration.
+              Between 2002 and 2004, archaeological excavations at Sanjan in Gujarat uncovered an early-medieval trading port occupied from the late eighth through the fourteenth centuries CE, including Persian Gulf ceramics, coins, and an early Parsi <em>Dakhma</em> (Tower of Silence). Together, oral tradition and material evidence illuminate how the community took root in western India.
             </p>
           </div>
         </section>
 
-        {/* Section 2: Interactive Migration Route Map Component */}
-        <section className="space-y-6">
+        {/* Interactive Cartographic Reconstruction */}
+        <section aria-label="Migration Map Section">
           <InteractiveMigrationMap />
         </section>
 
-        {/* Section 3: The Famous Pact with King Jadi Rana */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        {/* The Pact at Sanjan & Gujarati Influences */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-6 space-y-4">
-            <span className="text-xs font-semibold uppercase tracking-widest text-parsi-orange">
-              The Five Conditions of Sanjan
+            <span className="font-display text-xs uppercase tracking-widest text-heritage-red">
+              Cultural Synthesis in Gujarat
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-parsi-indigo">
-              The Sugar in Milk & Sacred Conditions
+            <h2 className="font-serif text-3xl sm:text-4xl font-medium text-heritage-charcoal">
+              Jadi Rana and the Five Conditions
             </h2>
-            <div className="space-y-4 text-base text-parsi-indigo/80 leading-relaxed font-sans">
+            <div className="space-y-4 text-base text-heritage-charcoal/85 leading-relaxed font-sans">
               <p>
-                According to the <em>Qissa-i Sanjan</em>, when the Zoroastrian refugees arrived on the shores of Gujarat, the local Hindu king, <strong>Jadi Rana</strong>, was cautious about welcoming a large armed population into his kingdom.
+                According to the <em>Qissa-i Sanjan</em>, the local Hindu ruler <strong>Jadi Rana</strong> granted asylum to the newcomers under five conditions of peaceful integration. A cherished later folk story recalls a priest stirring sugar into a brimful bowl of milk without spilling a drop, symbolising gentle blending and mutual enrichment.
               </p>
               <p>
-                He sent a brass vessel full to the brim with milk, indicating the land was completely full. The wise Zoroastrian head priest took a spoonful of sugar and stirred it into the milk without causing it to overflow, declaring:
-              </p>
-              <blockquote className="p-4 rounded-xl bg-parsi-beige/50 border-l-4 border-parsi-orange italic font-serif text-parsi-indigo text-lg">
-                &ldquo;Like sugar dissolving into milk, we shall blend into your land in harmony, bringing sweetness without displacing anyone.&rdquo;
-              </blockquote>
-              <p>
-                The king, deeply moved, granted asylum under five mutually agreed conditions:
+                Over centuries in Gujarat, this compact shaped a distinctive Parsi cultural identity: adopting Gujarati as the everyday spoken tongue, integrating regional culinary spices and coastal seafood, and draping silk garments in the Gujarati style while maintaining Avestan prayers and fire temples.
               </p>
             </div>
           </div>
 
           <div className="lg:col-span-6 space-y-3">
-            <div className="p-4 rounded-xl bg-parsi-ivory border border-parsi-gold/30 shadow-sm flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-parsi-indigo text-parsi-gold flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</span>
-              <p className="text-sm text-parsi-indigo/80"><strong>Explanation of Religion:</strong> The priests explained Zoroastrian tenets to the king and royal assembly.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-parsi-ivory border border-parsi-gold/30 shadow-sm flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-parsi-indigo text-parsi-gold flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span>
-              <p className="text-sm text-parsi-indigo/80"><strong>Adoption of Gujarati Language:</strong> They agreed to adopt the local language of Gujarat for daily affairs while preserving Avestan in liturgy.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-parsi-ivory border border-parsi-gold/30 shadow-sm flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-parsi-indigo text-parsi-gold flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">3</span>
-              <p className="text-sm text-parsi-indigo/80"><strong>Attire Adaptation:</strong> Women adopted the graceful Gujarati saree style, creating the iconic Parsi Gara and Tor draped over the right shoulder.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-parsi-ivory border border-parsi-gold/30 shadow-sm flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-parsi-indigo text-parsi-gold flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">4</span>
-              <p className="text-sm text-parsi-indigo/80"><strong>Surrender of Weapons:</strong> The community agreed to lay down arms and live in peace as loyal subjects.</p>
-            </div>
-            <div className="p-4 rounded-xl bg-parsi-ivory border border-parsi-gold/30 shadow-sm flex items-start gap-3">
-              <span className="w-6 h-6 rounded-full bg-parsi-indigo text-parsi-gold flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">5</span>
-              <p className="text-sm text-parsi-indigo/80"><strong>Weddings at Dusk:</strong> In accordance with local custom, wedding celebrations were held after sunset.</p>
-            </div>
+            {[
+              {
+                num: '1',
+                title: 'Explanation of Faith',
+                text: 'Priests explained Zoroastrian beliefs and sacred practices to the ruler.',
+              },
+              {
+                num: '2',
+                title: 'Adoption of Local Language',
+                text: 'Gujarati became the community\'s everyday vernacular while Avestan remained liturgical.',
+              },
+              {
+                num: '3',
+                title: 'Adaptation of Dress',
+                text: 'Women adopted the regional sari style, later evolving into richly embroidered Parsi Garas.',
+              },
+              {
+                num: '4',
+                title: 'Laying Down of Arms',
+                text: 'The community pledged to surrender weapons and live peacefully.',
+              },
+              {
+                num: '5',
+                title: 'Weddings After Sunset',
+                text: 'Marriage ceremonies were scheduled at dusk in accordance with local custom.',
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="p-4 rounded-xl bg-heritage-beige-dark/50 border border-heritage-gold/40 flex items-start gap-3"
+              >
+                <span className="w-7 h-7 rounded-full bg-heritage-charcoal text-heritage-gold flex items-center justify-center font-serif text-sm shrink-0 mt-0.5">
+                  {item.num}
+                </span>
+                <p className="text-sm text-heritage-charcoal/85 font-sans">
+                  <strong>{item.title}:</strong> {item.text}
+                </p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* Section 4: Modern Parsi Identity & Enduring Contribution */}
-        <section className="p-8 sm:p-12 rounded-3xl bg-parsi-indigo text-parsi-ivory border border-parsi-gold/30 space-y-6">
-          <div className="max-w-3xl space-y-3">
-            <span className="text-xs font-semibold uppercase tracking-widest text-parsi-gold">
-              Legacy of Modern India
+        {/* Development in India */}
+        <section className="p-8 sm:p-12 rounded-3xl bg-heritage-charcoal text-heritage-beige border-2 border-heritage-gold/40 space-y-6">
+          <div className="max-w-3xl space-y-2">
+            <span className="font-display text-xs uppercase tracking-widest text-heritage-gold">
+              Civic and Intellectual Contributions
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-parsi-ivory">
-              From Sanjan to the Architects of Modern India
+            <h2 className="font-serif text-3xl sm:text-4xl font-medium text-heritage-beige">
+              Growth of the Parsi Community in India
             </h2>
-            <p className="text-sm sm:text-base text-parsi-ivory/80 leading-relaxed font-sans">
-              Despite remaining a microscopic minority (today comprising fewer than 60,000 members in India), the Parsi community has made disproportionate contributions to the nation&apos;s science, industry, education, jurisprudence, and philanthropy:
+            <p className="text-sm sm:text-base text-heritage-beige/85 leading-relaxed font-sans">
+              From agricultural settlements and priestly towns such as Navsari and Udvada to trading ports in Surat and Bombay, Parsis helped establish key institutions in modern India:
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
-            <div className="p-5 rounded-2xl bg-parsi-indigo-deep border border-parsi-gold/20 space-y-2">
-              <Landmark className="w-6 h-6 text-parsi-orange" />
-              <h4 className="font-serif text-base font-bold text-parsi-gold">Dadabhai Naoroji</h4>
-              <p className="text-xs text-parsi-ivory/70 leading-relaxed">
-                The &ldquo;Grand Old Man of India&rdquo;, first Indian elected to the British Parliament, who laid the intellectual foundations of Indian freedom.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
+            <div className="p-5 rounded-2xl bg-heritage-overlay border border-heritage-gold/30 space-y-2">
+              <Landmark className="w-6 h-6 text-heritage-orange" aria-hidden="true" />
+              <h4 className="font-display text-base text-heritage-gold">Dadabhai Naoroji</h4>
+              <p className="text-xs text-heritage-beige/80 leading-relaxed font-sans">
+                Educator, economist, and political leader who became the first Asian elected to the British Parliament (1892).
               </p>
             </div>
-
-            <div className="p-5 rounded-2xl bg-parsi-indigo-deep border border-parsi-gold/20 space-y-2">
-              <Award className="w-6 h-6 text-parsi-gold" />
-              <h4 className="font-serif text-base font-bold text-parsi-gold">Jamsetji Tata</h4>
-              <p className="text-xs text-parsi-ivory/70 leading-relaxed">
-                Pioneering visionary behind India&apos;s modern steel, clean hydroelectric energy, hospitality, and the Indian Institute of Science.
+            <div className="p-5 rounded-2xl bg-heritage-overlay border border-heritage-gold/30 space-y-2">
+              <Award className="w-6 h-6 text-heritage-gold" aria-hidden="true" />
+              <h4 className="font-display text-base text-heritage-gold">Jamsetji Tata</h4>
+              <p className="text-xs text-heritage-beige/80 leading-relaxed font-sans">
+                Industrialist and philanthropist whose initiatives laid foundations for Indian steel, hydroelectricity, and scientific research.
               </p>
             </div>
-
-            <div className="p-5 rounded-2xl bg-parsi-indigo-deep border border-parsi-gold/20 space-y-2">
-              <Compass className="w-6 h-6 text-parsi-orange" />
-              <h4 className="font-serif text-base font-bold text-parsi-gold">Dr. Homi Bhabha</h4>
-              <p className="text-xs text-parsi-ivory/70 leading-relaxed">
-                The nuclear physicist who founded the Tata Institute of Fundamental Research and fathered India&apos;s atomic energy program.
+            <div className="p-5 rounded-2xl bg-heritage-overlay border border-heritage-gold/30 space-y-2">
+              <Compass className="w-6 h-6 text-heritage-orange" aria-hidden="true" />
+              <h4 className="font-display text-base text-heritage-gold">Dr Homi J. Bhabha</h4>
+              <p className="text-xs text-heritage-beige/80 leading-relaxed font-sans">
+                Theoretical physicist who founded the Tata Institute of Fundamental Research and led India&apos;s early nuclear programme.
               </p>
             </div>
-
-            <div className="p-5 rounded-2xl bg-parsi-indigo-deep border border-parsi-gold/20 space-y-2">
-              <Ship className="w-6 h-6 text-parsi-gold" />
-              <h4 className="font-serif text-base font-bold text-parsi-gold">Field Marshal Manekshaw</h4>
-              <p className="text-xs text-parsi-ivory/70 leading-relaxed">
-                Beloved military legend and India&apos;s first Field Marshal, renowned for his courage, integrity, and quick-witted charisma.
+            <div className="p-5 rounded-2xl bg-heritage-overlay border border-heritage-gold/30 space-y-2">
+              <Ship className="w-6 h-6 text-heritage-gold" aria-hidden="true" />
+              <h4 className="font-display text-base text-heritage-gold">Wadia Shipbuilders</h4>
+              <p className="text-xs text-heritage-beige/80 leading-relaxed font-sans">
+                Master shipwrights in Surat and Bombay whose teak vessels sailed across oceans from the eighteenth century onward.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Footer Navigation */}
-        <div className="pt-8 border-t border-parsi-beige flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Bottom Navigation */}
+        <div className="pt-8 border-t border-heritage-beige-dark flex flex-col sm:flex-row items-center justify-between gap-4">
           <Link
             href="/zoroastrianism"
-            className="text-xs uppercase tracking-wider font-semibold text-parsi-indigo/70 hover:text-parsi-indigo"
+            className="font-display text-xs uppercase tracking-wider text-heritage-charcoal/80 hover:text-heritage-red"
           >
-            ← Previous: Understanding Zoroastrianism
+            &larr; Previous: Understanding Zoroastrianism
           </Link>
           <Link
             href="/traditions"
-            className="px-6 py-3 rounded-full bg-parsi-orange hover:bg-parsi-orange-hover text-parsi-ivory text-xs uppercase tracking-wider font-semibold transition-all shadow-sm flex items-center gap-2"
+            className="px-6 py-3 rounded-full bg-heritage-red hover:bg-heritage-red-dark text-heritage-beige font-display text-xs uppercase tracking-wider transition-colors flex items-center gap-2"
           >
-            <span>Explore Customs & Traditions Archive</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Explore Customs and Traditions</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
-
       </div>
-
     </div>
   );
 }
-
